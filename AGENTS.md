@@ -4,6 +4,19 @@
 
 **Projeto D1** (codinome: "Deu 1 no Dado") — sistema unificado de referência completa de D&D 5e em Português Brasileiro. A raiz do repo é o app principal, e as pastas dos módulos preservam dados, extração e páginas legadas de manutenção. Desenvolvido para auxiliar o Mestre da mesa na condução e consulta rápida durante as sessões.
 
+## Pilares do Projeto
+
+1. **Integração entre módulos por cards (pilar central):** os módulos não são silos isolados. Todo ponto de seleção/associação dentro de uma parte do app deve **importar do catálogo do módulo correspondente** através de pickers de cards, nunca como campo de texto solto. O sistema de cards existe exatamente para conectar os módulos entre si. Mapeamento canônico:
+   - **Magias / grimório do personagem** → catálogo do **Grimório** (`SPELLS`).
+   - **Itens, armas, armaduras, ferramentas, equipamento inicial** → catálogo do **Arsenal** (`ITEMS`).
+   - **Raça/sub-raça, classe/subclasse, habilidades e tabelas** → dados de **Raças & Classes** (`RACAS_CLASSES`).
+   - **Antecedentes, atributos, perícias, idiomas e limites de criação** → `Ficha/character_creation_2024.json`.
+   - Sempre que uma ficha/antecedente/equipamento precisar "de um item", o usuário deve **buscar e escolher um card real** do Arsenal (com nome, peso, preço, CA, dano vindos do dado), e não digitar texto livre. O mesmo vale para magias (card do Grimório) e raça/classe (card de Raças & Classes).
+   - Consequência prática: nunca duplicar dados de um módulo como texto; sempre referenciar por nome canônico (`canonicalName`) e hidratar o card a partir do JSON do módulo de origem.
+2. **Offline-first & single-file:** tudo funciona sem internet; o app raiz é um HTML autocontido.
+3. **Dados embutidos, não carregados:** o `build_unified.py` injeta os JSONs no template — editar dados significa regerar via build.
+4. **Validação orientada a regras:** limites de criação (atributos, bônus, magias por classe/nível) são declarados em `creationLimits` e aplicados na UI, não apenas sugeridos.
+
 ## Stack
 
 - **Frontend:** HTML/CSS/JS puro (single-file unificado, sem frameworks)
@@ -94,7 +107,8 @@
 │   ├── racas_classes_raw.json ← Saída consolidada bruta
 │   ├── racas_classes_reviewed.json ← JSON revisado
 │   └── racas_classes.json  ← Dados finais de raças/classes
-├── Ficha/                  ← Módulo: Ficha de Personagem (Fase 5)
+├── Ficha/                  ← Módulo: Ficha de Personagem (Fase 5, beta)
+│   └── character_creation_2024.json  ← Antecedentes, atributos, perícias, idiomas e creationLimits (regras de criação)
 └── Dashboard/              ← Módulo: Dashboard integrado (Fase 6)
 ```
 
@@ -115,7 +129,7 @@ Fontes auxiliares dos três livros principais ficam no mesmo pacote `Livro-de-Re
 2. ✅ **Arsenal** — Itens, armas, armaduras, equipamentos (527 itens, concluído)
 3. ✅ **Bestiário** — Monstros e criaturas (345 monstros, concluído)
 4. ✅ **Raças & Classes** — Detalhes, subclasses, mecânicas e tabelas integradas
-5. 📋 **Ficha de Personagem** — CRUD com localStorage
+5. 🛠️ **Ficha de Personagem** — CRUD com localStorage (**beta**: criação guiada, editor, antecedente customizado integrado ao Arsenal, limites de criação por classe/nível, rastreador de PV ao subir nível; em construção — testes de morte, espaços de magia, descansos e assistente de level-up são próximos passos)
 6. ✅ **Dashboard/App unificado** — Grimório, Arsenal, Bestiário e Raças & Classes integrados na raiz (concluído)
 
 > O uso principal deve acontecer pelo `index.html` da raiz. As pastas dos módulos continuam separadas para extração, revisão, rebuild e manutenção dos dados; abrir `Grimorio/index.html`, `Arsenal/index.html` ou `Bestiario/index.html` redireciona para a rota correspondente do app unificado. Para depuração isolada, use `?standalone=1`.
@@ -249,4 +263,4 @@ python Bestiario/align_monsters_pages.py --apply
 
 ---
 
-*Última atualização: 20/05/2026*
+*Última atualização: 20/06/2026*

@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "unified_template.html"
-NOTICE = "Módulo em construção. Versão alfa de teste inicial para criação e edição de fichas."
+NOTICE = "Módulo em construção. Versão beta: criação, edição e rastreadores de ficha em desenvolvimento."
 
 
 class FichaAlphaNoticeTests(unittest.TestCase):

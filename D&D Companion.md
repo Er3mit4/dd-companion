@@ -51,13 +51,19 @@
 
 ---
 
-## Fase 5 — Ficha de Personagem 📋 (planejado)
+## Fase 5 — Ficha de Personagem 🛠️ (beta)
 
-- Criar, salvar e editar fichas localmente (localStorage)
-- Cálculo automático de modificadores, CA, bônus
-- Gerenciamento de PV, magias preparadas, equipamento
+- Criar, salvar, duplicar, excluir e editar fichas localmente (localStorage)
+- Criação guiada (wizard de 5 passos) + editor em branco
+- Cálculo automático de modificadores, perícias, CA dinâmica (por armadura leve/média/pesada + escudo equipados), iniciativa, PV sugerido, CD/ataque mágico, peso e percepção passiva
+- **Limites de criação por regra** (`creationLimits`): métodos de atributo (Conjunto Padrão / Compra de Pontos / Livres) com validação ao vivo; bônus de antecedente (+2/+1 ou triplo) com teto 20; magias iniciais (truques + niveladas) por classe
+- **Antecedente customizado** integrado ao **Arsenal** (ferramenta e equipamento vêm de pickers de cards) + atributos favorecidos, perícias, talento e ouro
+- Idiomas como lista (chips) do catálogo
+- Rastreador de PV ao subir nível (banner não-destrutivo de ganho)
+- **Integração por cards entre módulos:** magias (Grimório), itens/ferramentas/equipamento (Arsenal), raça/classe/subclasse (Raças & Classes)
+- Retrato offline (iniciais locais + upload base64)
 - Exportar/importar ficha (JSON)
-- Integração com Grimório (magias) e Arsenal (equipamentos)
+- **Próximos passos:** testes de morte, espaços de magia, descansos (curto/longo), condições/exaustão/concentração e assistente de level-up guiado
 
 ---
 
@@ -96,4 +102,4 @@
 
 ---
 
-*Última atualização: 20/05/2026*
+*Última atualização: 20/06/2026*

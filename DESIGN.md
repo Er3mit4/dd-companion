@@ -12,6 +12,7 @@
 - **Tema escuro fantasy:** fundo escuro com acentos dourados
 - **PT-BR:** toda a interface em português brasileiro
 - **Consistência:** mesmo layout, componentes e interações em todos os módulos
+- **Integração por cards entre módulos (pilar central):** todo ponto de seleção/associação deve importar de um catálogo real via picker de cards (Arsenal para itens/ferramentas/equipamento, Grimório para magias, Raças & Classes para raça/classe), nunca como campo de texto livre. Ver pilar detalhado em `AGENTS.md`.
 
 ---
 

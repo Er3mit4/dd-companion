@@ -516,7 +516,7 @@
             <p class="font-body-md text-sm text-on-surface-variant">Criação guiada, edição de ficha, grimório, inventário e exportação em JSON.</p>
             <p class="mt-4 inline-flex items-center gap-2 rounded-sm border border-primary/25 bg-primary/10 px-3 py-2 text-[11px] font-label-sm font-bold uppercase tracking-wider text-primary/90">
               <span class="material-symbols-outlined text-sm">construction</span>
-              Módulo em construção. Versão alfa de teste inicial para criação e edição de fichas.
+              Módulo em construção. Versão beta: criação, edição e rastreadores de ficha em desenvolvimento.
             </p>
           </div>
           <span class="text-primary font-label-sm text-xs flex items-center gap-2 group-hover:gap-4 transition-all">CRIAR PERSONAGEM <span class="material-symbols-outlined text-sm">arrow_forward</span></span>
@@ -1922,6 +1922,136 @@
       });
     }
 
+    function spellName(spell) {
+      if (!spell) return '';
+      if (typeof spell === 'string') return spell;
+      return spell.nome || spell.name || '';
+    }
+
+    function spellLevel(spell) {
+      if (!spell) return 'Truque';
+      return spell.nivel || spell.level || 'Truque';
+    }
+
+    function spellSchool(spell) {
+      if (!spell) return '';
+      return spell.escola || spell.school || '';
+    }
+
+    function toProfList(value) {
+      if (Array.isArray(value)) return value.map(v => String(v).trim()).filter(Boolean);
+      if (typeof value === 'string') {
+        return value.split(/,|\s+e\s+/i).map(v => v.trim()).filter(Boolean).filter(v => !/^(nenhum(a)?)$/i.test(v));
+      }
+      return [];
+    }
+
+    const CUSTOM_BG_KEY = '__custom__';
+
+    function ensureCustomBackground(sheet) {
+      if (!sheet.origin.customBackground) {
+        sheet.origin.customBackground = {
+          nome: 'Personalizado',
+          atributos_favorecidos: [],
+          pericias: [],
+          ferramenta: '',
+          talento: '',
+          equipamento: '',
+          equipamento_items: [],
+          ouro: 0
+        };
+      }
+      if (!Array.isArray(sheet.origin.customBackground.equipamento_items)) {
+        sheet.origin.customBackground.equipamento_items = [];
+      }
+      return sheet.origin.customBackground;
+    }
+
+    function arsenalTools() {
+      return ITEMS.filter(item => {
+        const cat = canonicalName(item.categoria || item.tipo || '');
+        const nome = canonicalName(item.nome || '');
+        return cat.includes('ferramenta') || nome.includes('ferramenta') || nome.includes('kitde') || nome.includes('jogode') ;
+      });
+    }
+
+    function filterArsenal(query, pool) {
+      const q = canonicalName(query || '');
+      const base = pool || ITEMS;
+      const list = q ? base.filter(item => canonicalName(item.nome || item.name).includes(q)) : base;
+      return list.slice(0, 15);
+    }
+
+    function getBackground(sheet) {
+      if (sheet.origin.background === CUSTOM_BG_KEY) return ensureCustomBackground(sheet);
+      return findBackgroundData(sheet.origin.background);
+    }
+
+    function effectiveFavored(sheet) {
+      const bg = getBackground(sheet);
+      return (bg && bg.atributos_favorecidos) || [];
+    }
+
+    function classSpellLimit(className) {
+      const table = (CHARACTER_CREATION.creationLimits || {}).spellsAtLevel1 || {};
+      return table[canonicalName(className)] || { caster: false };
+    }
+
+    function isCantrip(spell) {
+      const lvl = String(spellLevel(spell)).toLowerCase();
+      return lvl === 'truque' || lvl === '0' || lvl === '';
+    }
+
+    function countSelectedSpells(sheet) {
+      const spells = sheet.spellcasting.spells || [];
+      let cantrips = 0, leveled = 0;
+      spells.forEach(sp => {
+        const full = SPELLS.find(s => canonicalName(spellName(s)) === canonicalName(sp.name || sp));
+        if (full && isCantrip(full)) cantrips++;
+        else leveled++;
+      });
+      return { cantrips, leveled, total: spells.length };
+    }
+
+    function abilityValidation(sheet) {
+      const method = sheet.origin.abilityMethod || 'standard';
+      const scores = {};
+      SHEET_ABILITIES.forEach(a => { scores[a.id] = Number(sheet.abilities?.[a.id]?.score ?? 10); });
+      const limits = CHARACTER_CREATION.creationLimits || {};
+      const cap = limits.abilityScoreCap || 20;
+      const floor = limits.abilityScoreFloor || 3;
+      const issues = [];
+      let info = '';
+      if (method === 'standard') {
+        const pool = ((CHARACTER_CREATION.abilityMethods || {}).standardArray || [15, 14, 13, 12, 10, 8]).slice().sort((a, b) => a - b);
+        const used = SHEET_ABILITIES.map(a => scores[a.id]).slice().sort((a, b) => a - b);
+        if (used.join(',') !== pool.join(',')) {
+          issues.push('Use cada valor do Conjunto Padrão (15, 14, 13, 12, 10, 8) exatamente uma vez.');
+        }
+        info = 'Conjunto Padrão: 15, 14, 13, 12, 10, 8 — um em cada atributo.';
+      } else if (method === 'pointbuy') {
+        const costs = (CHARACTER_CREATION.abilityMethods || {}).pointBuy?.costs || {};
+        const budget = (CHARACTER_CREATION.abilityMethods || {}).pointBuy?.budget || 27;
+        let total = 0;
+        SHEET_ABILITIES.forEach(a => {
+          const v = scores[a.id];
+          if (v < 8 || v > 15) issues.push(`${a.abbr}: valor ${v} fora da faixa permitida (8–15).`);
+          total += Number(costs[String(v)] ?? 0);
+        });
+        if (total > budget) issues.push(`Pontos gastos ${total} excedem o orçamento de ${budget}.`);
+        info = `Compra de Pontos: ${total}/${budget} usados (valores 8–15).`;
+      } else {
+        info = 'Modo livre: role 4d6 (descarte o menor) ou use valores autorizados pelo Mestre.';
+      }
+      const inc = sheet.origin.abilityIncreases || {};
+      SHEET_ABILITIES.forEach(a => {
+        const finalScore = scores[a.id] + Number(inc[a.id] || 0);
+        if (scores[a.id] < floor) issues.push(`${a.abbr}: valor base ${scores[a.id]} abaixo do mínimo ${floor}.`);
+        if (finalScore > cap) issues.push(`${a.abbr}: valor final ${finalScore} excede o teto de ${cap}.`);
+      });
+      return { valid: issues.length === 0, issues, info, method };
+    }
+
     function sheetSelectOptions(options, selected = '', placeholder = 'Escolha...') {
       return `<option value="">${esc(placeholder)}</option>${options.map(option => {
         const value = typeof option === 'string' ? option : option.value;
@@ -2014,7 +2144,9 @@
     }
 
     function backgroundOptions() {
-      return (CHARACTER_CREATION.backgrounds || []).map(bg => bg.nome).filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      const list = (CHARACTER_CREATION.backgrounds || []).map(bg => bg.nome).filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      list.push({ value: CUSTOM_BG_KEY, label: 'Personalizado ✦' });
+      return list;
     }
 
     function findBackgroundData(name) {
@@ -2239,7 +2371,7 @@
       });
 
       if (selected.length > 3) {
-        alert('Você só pode selecionar no máximo 3 atributos!');
+        sheetState.message = 'Você pode selecionar no máximo 3 atributos.';
         renderSheetApp();
         return;
       }
@@ -2247,6 +2379,13 @@
       const increases = sheetState.current.origin.abilityIncreases || { mode: 'triple', str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
       SHEET_ABILITIES.forEach(a => { increases[a.id] = 0; });
       selected.forEach(attr => { increases[attr] = 1; });
+      const cap = (CHARACTER_CREATION.creationLimits || {}).abilityScoreCap || 20;
+      const overCap = SHEET_ABILITIES.filter(a => (Number(sheetState.current.abilities?.[a.id]?.score ?? 10) + Number(increases[a.id] || 0)) > cap);
+      if (overCap.length) {
+        sheetState.message = `Bônus excederia ${cap} em: ${overCap.map(a => a.abbr).join(', ')}. Ajuste o valor base.`;
+        renderSheetApp();
+        return;
+      }
       sheetState.current.origin.abilityIncreases = increases;
       computeDerived(sheetState.current);
       renderSheetApp();
@@ -2257,7 +2396,7 @@
       const p1 = document.getElementById('bg-bonus-plus1')?.value;
 
       if (p2 && p1 && p2 === p1) {
-        alert('Os atributos selecionados para +2 e +1 devem ser diferentes!');
+        sheetState.message = 'Os atributos para +2 e +1 devem ser diferentes.';
         renderSheetApp();
         return;
       }
@@ -2266,6 +2405,14 @@
       SHEET_ABILITIES.forEach(a => { increases[a.id] = 0; });
       if (p2) increases[p2] = 2;
       if (p1) increases[p1] = 1;
+      const cap = (CHARACTER_CREATION.creationLimits || {}).abilityScoreCap || 20;
+      const check = (attr, bonus) => (Number(sheetState.current.abilities?.[attr]?.score ?? 10) + bonus) > cap;
+      if ((p2 && check(p2, 2)) || (p1 && check(p1, 1))) {
+        const which = [p2 && check(p2, 2) ? (p2.toUpperCase() + ' (+2)') : '', p1 && check(p1, 1) ? (p1.toUpperCase() + ' (+1)') : ''].filter(Boolean).join(', ');
+        sheetState.message = `Bônus excederia ${cap} em: ${which}. Ajuste o valor base.`;
+        renderSheetApp();
+        return;
+      }
       sheetState.current.origin.abilityIncreases = increases;
       computeDerived(sheetState.current);
       renderSheetApp();
@@ -2464,6 +2611,124 @@
       renderSheetApp();
     };
 
+    // --- Language chips handlers ---
+    window.toggleLanguage = (name) => {
+      const list = sheetState.current.origin.languages || [];
+      const idx = list.findIndex(l => canonicalName(l) === canonicalName(name));
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(name);
+      sheetState.current.origin.languages = list;
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+    window.removeLanguage = (idx) => {
+      const list = sheetState.current.origin.languages || [];
+      list.splice(idx, 1);
+      sheetState.current.origin.languages = list;
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+    window.addCustomLanguage = () => {
+      const input = document.getElementById('custom-lang-input');
+      const val = (input?.value || '').trim();
+      if (!val) return;
+      const list = sheetState.current.origin.languages || [];
+      if (!list.some(l => canonicalName(l) === canonicalName(val))) list.push(val);
+      sheetState.current.origin.languages = list;
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+
+    // --- Ability method + custom background handlers ---
+    window.setAbilityMethod = (method) => {
+      sheetState.current.origin.abilityMethod = method;
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+    window.toggleCustomFavored = (attrId) => {
+      const cb = ensureCustomBackground(sheetState.current);
+      const list = cb.atributos_favorecidos || [];
+      const idx = list.indexOf(attrId);
+      if (idx >= 0) list.splice(idx, 1);
+      else if (list.length >= 3) sheetState.message = 'Máximo de 3 atributos favorecidos.';
+      else list.push(attrId);
+      cb.atributos_favorecidos = list;
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+    window.toggleCustomSkill = (skillId) => {
+      const cb = ensureCustomBackground(sheetState.current);
+      const list = cb.pericias || [];
+      const idx = list.indexOf(skillId);
+      if (idx >= 0) list.splice(idx, 1);
+      else if (list.length >= 2) sheetState.message = 'Máximo de 2 perícias de antecedente.';
+      else list.push(skillId);
+      cb.pericias = list;
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+
+    // --- Custom background: Arsenal-backed pickers ---
+    window.searchBgTool = (query) => {
+      const container = document.getElementById('bg-tool-results');
+      if (!container) return;
+      const filtered = filterArsenal(query, arsenalTools());
+      container.innerHTML = filtered.length ? filtered.map(item => `
+        <button type="button" class="w-full text-left p-1.5 text-xs text-on-surface-variant/80 hover:text-primary hover:bg-primary/5 flex justify-between items-center transition-all" onclick="window.setCustomBgTool('${esc(item.nome || item.name)}')">
+          <span>${esc(item.nome || item.name)}</span>
+          <span class="font-mono text-[9px] text-on-surface-variant/50">${esc(item.preco || '')}</span>
+        </button>
+      `).join('') : '<p class="text-xs text-on-surface-variant p-2">Nenhuma ferramenta encontrada.</p>';
+    };
+    window.setCustomBgTool = (name) => {
+      const cb = ensureCustomBackground(sheetState.current);
+      cb.ferramenta = name;
+      sheetState.message = `Ferramenta "${name}" (Arsenal) selecionada.`;
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+    window.clearCustomBgTool = () => {
+      const cb = ensureCustomBackground(sheetState.current);
+      cb.ferramenta = '';
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+    window.searchBgEquip = (query) => {
+      const container = document.getElementById('bg-equip-results');
+      if (!container) return;
+      const filtered = filterArsenal(query, ITEMS);
+      container.innerHTML = filtered.length ? filtered.map(item => `
+        <button type="button" class="w-full text-left p-1.5 text-xs text-on-surface-variant/80 hover:text-primary hover:bg-primary/5 flex justify-between items-center transition-all" onclick="window.addCustomBgItem('${esc(item.nome || item.name)}')">
+          <span>${esc(item.nome || item.name)}</span>
+          <span class="font-mono text-[9px] text-on-surface-variant/50">${esc(item.peso || '0.0')}</span>
+        </button>
+      `).join('') : '<p class="text-xs text-on-surface-variant p-2">Nenhum item encontrado.</p>';
+    };
+    window.addCustomBgItem = (name) => {
+      const cb = ensureCustomBackground(sheetState.current);
+      const list = cb.equipamento_items || [];
+      const existing = list.find(it => canonicalName(it.name) === canonicalName(name));
+      if (existing) existing.qty = Number(existing.qty || 1) + 1;
+      else list.push({ name, qty: 1 });
+      cb.equipamento_items = list;
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+    window.removeCustomBgItem = (idx) => {
+      const cb = ensureCustomBackground(sheetState.current);
+      (cb.equipamento_items || []).splice(idx, 1);
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+    window.changeCustomBgItemQty = (idx, delta) => {
+      const cb = ensureCustomBackground(sheetState.current);
+      const list = cb.equipamento_items || [];
+      if (!list[idx]) return;
+      list[idx].qty = Math.max(1, Number(list[idx].qty || 1) + delta);
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+
     function classOptions() {
       return getClassRecords().map(item => item.nome).filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'));
     }
@@ -2525,6 +2790,7 @@
         equipment: { items: [], coins: { pc: 0, pp: 0, ce: 0, po: 0, pl: 0 } },
         narrative: { appearance: '', personality: '', alignment: '', backstory: '' },
         notes: '',
+        meta: { lastLevel: 1 },
         derived: {}
       };
     }
@@ -2557,6 +2823,8 @@
 
       merged.schemaVersion = 'd1-character-v1';
       merged.ruleset = merged.ruleset || 'dnd-2024-compatible-hybrid';
+      merged.meta = merged.meta || {};
+      merged.meta.lastLevel = Number(merged.identity?.level || 1);
       return computeDerived(merged);
     }
 
@@ -2587,6 +2855,12 @@
       const hpLevelOne = hitDie + conMod;
       const hpFixed = Math.max(1, (CHARACTER_CREATION.fixedHitPointsByDie || {})[`d${hitDie}`] || Math.ceil(hitDie / 2) + 1);
       const hpSuggested = Math.max(1, hpLevelOne + Math.max(0, level - 1) * Math.max(1, hpFixed + conMod));
+      // --- Pending HP gain: level rose above the last applied level (non-destructive) ---
+      sheet.meta = sheet.meta || {};
+      const appliedLevel = Number(sheet.meta.lastLevel ?? level);
+      const pendingHpGain = level > appliedLevel
+        ? Math.max(0, level - appliedLevel) * Math.max(1, hpFixed + conMod)
+        : 0;
       // --- Dynamic AC from equipped items ---
       let baseAC = 10 + (mods.dex || 0); // unarmored default
       let shieldBonus = 0;
@@ -2650,6 +2924,7 @@
         passivePerception,
         hitDie: `d${hitDie}`,
         hpSuggested,
+        pendingHpGain,
         spellSaveDc: 8 + proficiency + spellMod,
         spellAttackBonus: proficiency + spellMod,
         totalWeight: parseFloat(totalW.toFixed(2)),
@@ -2698,9 +2973,16 @@
           if (sheet.abilities[ability]) sheet.abilities[ability].score = score;
         });
       }
-      if (data?.salvaguardas) sheet.proficiencies.saves = data.salvaguardas;
-      if (data?.proficiencias?.armaduras) sheet.proficiencies.armor = data.proficiencias.armaduras;
-      if (data?.proficiencias?.armas) sheet.proficiencies.weapons = data.proficiencias.armas;
+      const saves = data?.testes_resistencia || data?.salvaguardas;
+      if (saves) sheet.proficiencies.saves = toProfList(saves);
+      const profArmor = data?.proficiencias_armadura || data?.proficiencias?.armaduras;
+      const profWeapons = data?.proficiencias_armas || data?.proficiencias?.armas;
+      if (profArmor) sheet.proficiencies.armor = toProfList(profArmor);
+      if (profWeapons) sheet.proficiencies.weapons = toProfList(profWeapons);
+      const profTools = data?.proficiencias_ferramentas || data?.proficiencias?.ferramentas;
+      if (profTools) sheet.proficiencies.tools = toProfList(profTools);
+      const skillOptions = data?.pericias_opcoes;
+      if (skillOptions) sheet.proficiencies.skillOptions = toProfList(skillOptions);
       if (overview?.hitDie) sheet.combat.hpMax = hitDieForClass(className) + abilityMod(sheet.abilities.con?.score);
       sheet.identity.xp = xpForLevel(sheet.identity.level);
       return computeDerived(sheet);
@@ -2710,9 +2992,11 @@
       sheet.origin.species = species;
       sheet.origin.race = species;
       sheet.origin.subrace = '';
-      const data = (RACAS_CLASSES.items || []).find(item => ['raca', 'espécie', 'especie'].includes(item.tipo) && canonicalName(item.nome) === canonicalName(species));
+      const data = getRaceRecords().find(race => canonicalName(race.nome) === canonicalName(species));
       if (data?.deslocamento) sheet.combat.speed = Number(String(data.deslocamento).match(/\d+/)?.[0] || sheet.combat.speed);
       if (data?.tamanho) sheet.origin.size = data.tamanho;
+      if (data?.visao_no_escuro) sheet.origin.darkvision = data.visao_no_escuro;
+      if (data?.aumento_atributos) sheet.origin.racialIncreases = data.aumento_atributos;
       return computeDerived(sheet);
     }
 
@@ -2740,7 +3024,7 @@
               <p class="font-body-md text-on-surface-variant mt-3 max-w-3xl">Crie, edite, salve localmente e exporte fichas em JSON. O armazenamento atual é local, mas a UI conversa apenas com a store para permitir outras persistências no futuro.</p>
               <p class="mt-4 inline-flex items-center gap-2 rounded-sm border border-primary/25 bg-primary/10 px-3 py-2 text-xs font-label-sm font-bold uppercase tracking-wider text-primary/90">
                 <span class="material-symbols-outlined text-sm">construction</span>
-                Módulo em construção. Versão alfa de teste inicial para criação e edição de fichas.
+                Módulo em construção. Versão beta: criação, edição e rastreadores de ficha em desenvolvimento.
               </p>
             </div>
             <div class="flex flex-wrap gap-3">
@@ -2810,6 +3094,131 @@
       `;
     }
 
+    function renderLanguageChips(sheet) {
+      const selected = sheet.origin.languages || [];
+      const sel = new Set(selected.map(canonicalName));
+      const catalog = CHARACTER_CREATION.languages || {};
+      const common = catalog.common || [];
+      const rare = catalog.rare || [];
+      const chip = (name) => {
+        const on = sel.has(canonicalName(name));
+        return `<button type="button" class="px-2 py-1 rounded border text-xs transition-all ${on ? 'bg-[#e6c383]/15 border-[#e6c383]/40 text-[#e6c383]' : 'bg-[#0f0e11]/40 border-primary/10 text-on-surface-variant hover:border-primary/30'}" onclick="window.toggleLanguage('${esc(name)}')">${esc(name)}${on ? ' ✓' : ''}</button>`;
+      };
+      return `
+        <div class="md:col-span-2">
+          <span class="sheet-label block mb-2">Idiomas</span>
+          ${selected.length ? `
+            <div class="flex flex-wrap gap-2 mb-3">
+              ${selected.map((lng, i) => `
+                <span class="inline-flex items-center gap-1 bg-primary/10 border border-primary/20 rounded px-2 py-1 text-xs text-primary font-semibold">
+                  ${esc(lng)}
+                  <button class="text-red-400 hover:text-red-300 ml-1" onclick="window.removeLanguage(${i})">×</button>
+                </span>
+              `).join('')}
+            </div>
+          ` : `<p class="text-xs text-on-surface-variant mb-3">Nenhum idioma selecionado.</p>`}
+          <p class="sheet-label text-[9px] mb-1">Idiomas Comuns</p>
+          <div class="flex flex-wrap gap-1.5 mb-2">${common.map(chip).join('')}</div>
+          <p class="sheet-label text-[9px] mb-1">Idiomas Raros</p>
+          <div class="flex flex-wrap gap-1.5 mb-3">${rare.map(chip).join('')}</div>
+          <div class="flex gap-2">
+            <input type="text" id="custom-lang-input" class="sheet-input p-2 text-xs bg-[#0f0e11] flex-1" placeholder="Adicionar idioma personalizado...">
+            <button class="sheet-action px-3 py-2 text-xs" onclick="window.addCustomLanguage()">Adicionar</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBackgroundPanel(sheet) {
+      const isCustom = sheet.origin.background === CUSTOM_BG_KEY;
+      const bg = getBackground(sheet);
+      if (isCustom) {
+        const cb = ensureCustomBackground(sheet);
+        const favoredSel = new Set((cb.atributos_favorecidos || []).map(canonicalName));
+        const skillsSel = new Set(cb.pericias || []);
+        const onCls = 'bg-[#e6c383]/15 border-[#e6c383]/40 text-[#e6c383]';
+        const offCls = 'bg-[#0f0e11]/40 border-primary/10 text-on-surface-variant hover:border-primary/30';
+        return `
+          <div class="sheet-panel-soft rounded-lg p-4 space-y-3 mt-4 md:col-span-2 border border-primary/10">
+            <h4 class="sheet-label border-b border-primary/10 pb-2 mb-2">Antecedente Personalizado</h4>
+            <p class="text-xs text-on-surface-variant">Monte seu próprio antecedente. Os bônus de atributo (Passo 3) usam até 3 favorecidos; perícias até 2.</p>
+            <div>
+              <p class="sheet-label text-[9px] mb-1">Atributos Favorecidos (até 3)</p>
+              <div class="flex flex-wrap gap-1.5">${SHEET_ABILITIES.map(a => `<button type="button" class="px-2 py-1 rounded border text-xs transition-all ${favoredSel.has(canonicalName(a.id)) ? onCls : offCls}" onclick="window.toggleCustomFavored('${a.id}')">${esc(a.abbr || a.name)}${favoredSel.has(canonicalName(a.id)) ? ' ✓' : ''}</button>`).join('')}</div>
+            </div>
+            <div>
+              <p class="sheet-label text-[9px] mb-1">Perícias (até 2)</p>
+              <div class="flex flex-wrap gap-1.5 max-h-[120px] overflow-y-auto custom-scrollbar pr-1">${SHEET_SKILLS.map(sk => `<button type="button" class="px-2 py-1 rounded border text-xs transition-all ${skillsSel.has(sk.id) ? onCls : offCls}" onclick="window.toggleCustomSkill('${sk.id}')">${esc(sk.name)}${skillsSel.has(sk.id) ? ' ✓' : ''}</button>`).join('')}</div>
+            </div>
+            <div>
+              <p class="sheet-label text-[9px] mb-1">Talento de Origem</p>
+              <input class="sheet-input p-2 text-sm bg-[#0f0e11] w-full" list="bg-talent-list" value="${esc(cb.talento || '')}" data-sheet-path="origin.customBackground.talento" placeholder="Escolha ou digite um talento...">
+              <datalist id="bg-talent-list">${[...new Set((CHARACTER_CREATION.backgrounds || []).map(b => b.talento).filter(Boolean))].sort().map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+            </div>
+            <div>
+              <p class="sheet-label text-[9px] mb-1">Ferramenta (do Arsenal)</p>
+              ${cb.ferramenta ? `
+                <span class="inline-flex items-center gap-1 bg-primary/10 border border-primary/20 rounded px-2 py-1 text-xs text-primary font-semibold">
+                  ${esc(cb.ferramenta)}
+                  <button type="button" class="text-red-400 hover:text-red-300 ml-1" onclick="window.clearCustomBgTool()">×</button>
+                </span>
+              ` : `
+                <input type="text" class="sheet-input p-2 text-sm bg-[#0f0e11] w-full" id="bg-tool-search" placeholder="Buscar ferramenta no Arsenal..." oninput="window.searchBgTool(this.value)">
+                <div class="space-y-1 max-h-[120px] overflow-y-auto custom-scrollbar mt-1 bg-black/30 rounded border border-primary/10 p-1" id="bg-tool-results"></div>
+              `}
+            </div>
+            <div>
+              <p class="sheet-label text-[9px] mb-1">Equipamento Inicial (do Arsenal)</p>
+              ${(cb.equipamento_items || []).length ? `
+                <div class="flex flex-col gap-1 mb-2">
+                  ${(cb.equipamento_items || []).map((it, idx) => {
+                    const qty = Number(it.qty || 1);
+                    return `<div class="flex items-center justify-between bg-black/30 border border-primary/10 rounded px-2 py-1 text-xs">
+                      <span class="text-on-surface-variant">${esc(it.name)}</span>
+                      <span class="flex items-center gap-1">
+                        <button type="button" class="w-5 h-5 rounded bg-black/40 border border-primary/20 text-primary" onclick="window.changeCustomBgItemQty(${idx},-1)">−</button>
+                        <span class="font-bold text-[#e6c383] w-5 text-center">${qty}</span>
+                        <button type="button" class="w-5 h-5 rounded bg-black/40 border border-primary/20 text-primary" onclick="window.changeCustomBgItemQty(${idx},1)">+</button>
+                        <button type="button" class="text-red-400/70 hover:text-red-400 ml-1" onclick="window.removeCustomBgItem(${idx})">×</button>
+                      </span>
+                    </div>`;
+                  }).join('')}
+                </div>
+              ` : ''}
+              <input type="text" class="sheet-input p-2 text-sm bg-[#0f0e11] w-full" id="bg-equip-search" placeholder="Buscar item no Arsenal..." oninput="window.searchBgEquip(this.value)">
+              <div class="space-y-1 max-h-[120px] overflow-y-auto custom-scrollbar mt-1 bg-black/30 rounded border border-primary/10 p-1" id="bg-equip-results"></div>
+            </div>
+            <label class="block max-w-[200px]"><span class="sheet-label text-[9px] block mb-1">Ouro inicial (po)</span><input class="sheet-input p-2 text-sm bg-[#0f0e11]" type="number" value="${esc(cb.ouro || 0)}" data-sheet-path="origin.customBackground.ouro"></label>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-primary/10">
+              <button class="sheet-action px-3 py-2 text-xs" data-sheet-action="apply-bg-features" data-bg="${CUSTOM_BG_KEY}">Aplicar Perícias e Talento</button>
+              <button class="sheet-action px-3 py-2 text-xs" data-sheet-action="apply-bg-equipment" data-bg="${CUSTOM_BG_KEY}">Aplicar Equipamento e Ouro</button>
+            </div>
+          </div>
+        `;
+      }
+      if (!bg) return '';
+      return `
+        <div class="sheet-panel-soft rounded-lg p-4 space-y-3 mt-4 md:col-span-2 border border-primary/10">
+          <h4 class="sheet-label border-b border-primary/10 pb-2 mb-2">Benefícios do Antecedente: ${esc(bg.nome)}</h4>
+          <div class="grid grid-cols-2 gap-4 text-xs space-y-1">
+            <div>
+              <p><strong>Atributos Favorecidos:</strong> ${(bg.atributos_favorecidos || []).map(a => a.toUpperCase()).join(', ')}</p>
+              <p class="mt-1"><strong>Perícias Sugeridas:</strong> ${(bg.pericias || []).map(pid => SHEET_SKILLS.find(sk => sk.id === pid)?.name || pid).join(', ')}</p>
+            </div>
+            <div>
+              <p><strong>Ferramenta:</strong> ${esc(bg.ferramenta || '—')}</p>
+              <p class="mt-1"><strong>Talento de Origem:</strong> ${esc(bg.talento || '—')}</p>
+            </div>
+          </div>
+          <p class="text-xs border-t border-primary/5 pt-2 mt-2"><strong>Equipamento Inicial:</strong> ${esc(bg.equipamento || '—')}</p>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button class="sheet-action px-3 py-2 text-xs" data-sheet-action="apply-bg-features" data-bg="${esc(bg.nome)}">Aplicar Proficiências e Talento</button>
+            <button class="sheet-action px-3 py-2 text-xs" data-sheet-action="apply-bg-equipment" data-bg="${esc(bg.nome)}">Aplicar Equipamento e Ouro</button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderWizardStep(sheet, index) {
       if (index === 0) {
         const overview = findClassOverview(sheet.identity.className);
@@ -2833,51 +3242,31 @@
         </div>`;
       }
       if (index === 1) {
-        const bg = findBackgroundData(sheet.origin.background);
-        const bgHtml = bg ? `
-          <div class="sheet-panel-soft rounded-lg p-4 space-y-3 mt-4 md:col-span-2 border border-primary/10">
-            <h4 class="sheet-label border-b border-primary/10 pb-2 mb-2">Benefícios do Antecedente: ${bg.nome}</h4>
-            <div class="grid grid-cols-2 gap-4 text-xs space-y-1">
-              <div>
-                <p><strong>Atributos Favorecidos:</strong> ${bg.atributos_favorecidos.map(a => a.toUpperCase()).join(', ')}</p>
-                <p class="mt-1"><strong>Perícias Sugeridas:</strong> ${bg.pericias.map(pid => SHEET_SKILLS.find(sk => sk.id === pid)?.name || pid).join(', ')}</p>
-              </div>
-              <div>
-                <p><strong>Ferramenta:</strong> ${bg.ferramenta}</p>
-                <p class="mt-1"><strong>Talento de Origem:</strong> ${bg.talento}</p>
-              </div>
-            </div>
-            <p class="text-xs border-t border-primary/5 pt-2 mt-2"><strong>Equipamento Inicial:</strong> ${bg.equipamento}</p>
-            <div class="flex flex-wrap gap-2 pt-2">
-              <button class="sheet-action px-3 py-2 text-xs" data-sheet-action="apply-bg-features" data-bg="${bg.nome}">Aplicar Proficiências e Talento</button>
-              <button class="sheet-action px-3 py-2 text-xs" data-sheet-action="apply-bg-equipment" data-bg="${bg.nome}">Aplicar Equipamento e Ouro</button>
-            </div>
-          </div>
-        ` : '';
+        const bgHtml = renderBackgroundPanel(sheet);
 
         return `<div class="grid md:grid-cols-2 gap-4">
           <label><span class="sheet-label block mb-1">Antecedente</span><select class="sheet-select p-3" data-sheet-path="origin.background">${sheetSelectOptions(backgroundOptions(), sheet.origin.background, 'Selecione um Antecedente...')}</select></label>
           <label><span class="sheet-label block mb-1">Raça</span><select class="sheet-select p-3" data-sheet-path="origin.species" data-sheet-special="species">${sheetSelectOptions(speciesOptions(), sheet.origin.species || sheet.origin.race, 'Selecione uma Raça...')}</select></label>
           ${renderSubraceField(sheet)}
-          ${sheetField('origin.languagesText', 'Idiomas', (sheet.origin.languages || []).join(', '))}
+          ${renderLanguageChips(sheet)}
           ${sheetField('origin.equipmentNotes', 'Anotações de equipamentos', sheet.origin.equipmentNotes, 'textarea')}
           ${bgHtml}
         </div>`;
       }
       if (index === 2) {
-        const bgName = sheet.origin.background;
-        const bg = findBackgroundData(bgName);
+        const bg = getBackground(sheet);
+        const favored = effectiveFavored(sheet);
         let bonusHtml = '';
-        if (bg && bg.atributos_favorecidos && bg.atributos_favorecidos.length) {
-          const favored = bg.atributos_favorecidos;
+        if (bg && favored && favored.length) {
           const increases = sheet.origin.abilityIncreases || { mode: 'custom', str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
           const mode = increases.mode || 'custom';
           const strName = (id) => SHEET_ABILITIES.find(a => a.id === id)?.name || id;
+          const favoredObjs = SHEET_ABILITIES.filter(a => favored.includes(a.id));
 
           bonusHtml = `
             <div class="sheet-panel-soft rounded-lg p-4 mb-4 md:col-span-2 lg:col-span-3 border border-primary/10">
-              <h4 class="sheet-label border-b border-primary/10 pb-2 mb-3">Aumentos de Atributos do Antecedente (${bg.nome})</h4>
-              <p class="text-sm mb-3">Seu antecedente permite aumentar seus atributos favorecidos: <strong>${favored.map(a => strName(a)).join(', ')}</strong>. Escolha um método:</p>
+              <h4 class="sheet-label border-b border-primary/10 pb-2 mb-3">Aumentos de Atributo do Antecedente (${esc(bg.nome)})</h4>
+              <p class="text-sm mb-3">Aumente os atributos favorecidos: <strong>${favoredObjs.map(a => a.name).join(', ')}</strong>. Escolha um método:</p>
 
               <div class="grid md:grid-cols-2 gap-4">
                 <div>
@@ -2891,9 +3280,9 @@
 
                 <div class="space-y-3">
                   ${mode === 'triple' ? `
-                    <p class="text-xs text-on-surface-variant">Selecione os três atributos favorecidos para receber +1 cada:</p>
+                    <p class="text-xs text-on-surface-variant">Selecione três atributos favorecidos para +1 cada:</p>
                     <div class="flex flex-wrap gap-4">
-                      ${SHEET_ABILITIES.filter(a => favored.includes(a.id)).map(attrObj => {
+                      ${favoredObjs.map(attrObj => {
                         const attr = attrObj.id;
                         const checked = increases[attr] === 1;
                         return `<label class="flex items-center gap-2 text-sm cursor-pointer text-primary font-semibold">
@@ -2908,19 +3297,13 @@
                       <label><span class="sheet-label text-[9px]">Atributo (+2)</span>
                         <select class="sheet-select p-2 text-sm bg-[#0f0e11]" id="bg-bonus-plus2" onchange="window.updateDoubleBonus()">
                           <option value="">Escolha...</option>
-                          ${SHEET_ABILITIES.filter(a => favored.includes(a.id)).map(attrObj => {
-                            const attr = attrObj.id;
-                            return `<option value="${attr}" ${increases[attr] === 2 ? 'selected' : ''}>${strName(attr)}</option>`;
-                          }).join('')}
+                          ${favoredObjs.map(attrObj => `<option value="${attrObj.id}" ${increases[attrObj.id] === 2 ? 'selected' : ''}>${strName(attrObj.id)}</option>`).join('')}
                         </select>
                       </label>
                       <label><span class="sheet-label text-[9px]">Atributo (+1)</span>
                         <select class="sheet-select p-2 text-sm bg-[#0f0e11]" id="bg-bonus-plus1" onchange="window.updateDoubleBonus()">
                           <option value="">Escolha...</option>
-                          ${SHEET_ABILITIES.filter(a => favored.includes(a.id)).map(attrObj => {
-                            const attr = attrObj.id;
-                            return `<option value="${attr}" ${increases[attr] === 1 ? 'selected' : ''}>${strName(attr)}</option>`;
-                          }).join('')}
+                          ${favoredObjs.map(attrObj => `<option value="${attrObj.id}" ${increases[attrObj.id] === 1 ? 'selected' : ''}>${strName(attrObj.id)}</option>`).join('')}
                         </select>
                       </label>
                     </div>
@@ -2932,12 +3315,32 @@
         } else {
           bonusHtml = `
             <div class="sheet-panel-soft rounded-lg p-4 mb-4 md:col-span-2 lg:col-span-3 border border-primary/10">
-              <p class="text-sm text-on-surface-variant">Selecione um antecedente no Passo 2 para escolher seus bônus de atributos.</p>
+              <p class="text-sm text-on-surface-variant">Selecione um antecedente no Passo 2 (e marque atributos favorecidos) para distribuir seus bônus.</p>
             </div>
           `;
         }
 
-        return bonusHtml + `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full md:col-span-2 lg:col-span-3">${renderAbilityBoxes(sheet)}</div>`;
+        const validation = abilityValidation(sheet);
+        const method = sheet.origin.abilityMethod || 'standard';
+        const methodPanel = `
+          <div class="sheet-panel-soft rounded-lg p-4 mb-4 md:col-span-2 lg:col-span-3 border border-primary/10">
+            <h4 class="sheet-label border-b border-primary/10 pb-2 mb-3">Valores de Atributo</h4>
+            <label class="block mb-3 max-w-xs">
+              <span class="sheet-label block mb-1">Método de geração</span>
+              <select class="sheet-select p-2 bg-[#0f0e11]" onchange="window.setAbilityMethod(this.value)">
+                <option value="standard" ${method === 'standard' ? 'selected' : ''}>Conjunto Padrão (15,14,13,12,10,8)</option>
+                <option value="pointbuy" ${method === 'pointbuy' ? 'selected' : ''}>Compra de Pontos (27)</option>
+                <option value="manual" ${method === 'manual' ? 'selected' : ''}>Livres / Rolados (4d6)</option>
+              </select>
+            </label>
+            <p class="text-xs text-on-surface-variant">${esc(validation.info)}</p>
+            ${validation.issues.length
+              ? `<ul class="mt-2 space-y-1 text-xs text-red-300 list-disc pl-5">${validation.issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`
+              : `<p class="mt-2 text-xs text-green-400">✓ Distribuição de atributos válida.</p>`}
+          </div>
+        `;
+
+        return bonusHtml + methodPanel + `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full md:col-span-2 lg:col-span-3">${renderAbilityBoxes(sheet)}</div>`;
       }
       if (index === 3) {
         return `<div class="grid md:grid-cols-2 gap-4 w-full">
@@ -2956,19 +3359,36 @@
         const wizardQuery = sheetState.wizardSpellQuery || '';
         const classSpells = getSpellsForClass(classKey);
         const searchPool = wizardQuery ? (classSpells.length ? classSpells : SPELLS).filter(s =>
-          canonicalName(s.nome || s.name).includes(canonicalName(wizardQuery))
+          canonicalName(spellName(s)).includes(canonicalName(wizardQuery))
         ) : classSpells;
+        const limit = classSpellLimit(sheet.identity.className);
+        const counts = countSelectedSpells(sheet);
+        const cantripCap = limit.cantrips ?? 0;
+        const knownCap = limit.known; // null => prepared caster
+        const atCantripCap = () => counts.cantrips >= cantripCap;
+        const atLeveledCap = () => knownCap != null && counts.leveled >= knownCap;
+        const limitLabel = knownCap == null
+          ? `Truques: ${counts.cantrips}/${cantripCap} · Magias preparadas: ${counts.leveled} (preparação livre)`
+          : `Truques: ${counts.cantrips}/${cantripCap} · Magias: ${counts.leveled}/${knownCap}`;
         wizardSpellsHtml = `
           <div class="sheet-panel-soft rounded-lg p-4 space-y-3 border border-primary/10 md:col-span-2 lg:col-span-4">
-            <h4 class="sheet-label border-b border-primary/10 pb-2">Seleção de Magias Iniciais (${esc(sheet.identity.className)})</h4>
-            <p class="text-xs text-on-surface-variant">Selecione as magias iniciais do seu grimório.</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-primary/10 pb-2">
+              <h4 class="sheet-label m-0">Seleção de Magias Iniciais (${esc(sheet.identity.className)})</h4>
+              <span class="text-[10px] text-[#e6c383] font-semibold">${esc(limitLabel)}</span>
+            </div>
+            <p class="text-xs text-on-surface-variant">Limite por classe no nível 1. Truques e magias niveladas contam separadamente.</p>
             <input type="text" class="sheet-input p-2 text-xs bg-[#0f0e11]" placeholder="Buscar magia..." value="${esc(wizardQuery)}" oninput="window.wizardSpellSearch(this.value)">
             <div class="grid sm:grid-cols-2 gap-2 max-h-[180px] overflow-y-auto custom-scrollbar pr-1">
               ${searchPool.slice(0, 20).map(spell => {
-                const alreadyAdded = currentSpells.some(s => canonicalName(s.name || s) === canonicalName(spell.nome));
-                return `<button class="w-full text-left sheet-action p-2 normal-case tracking-normal flex justify-between items-center bg-[#0f0e11]/40 border ${alreadyAdded ? 'border-green-600/40 opacity-50' : 'border-primary/5 hover:border-primary/20'}" ${alreadyAdded ? 'disabled' : `onclick="window.addWizardSpell('${esc(spell.nome)}')"`}>
-                  <span class="text-xs font-semibold">${esc(spell.nome)}</span>
-                  <span class="text-[9px] text-on-surface-variant/80">${esc(spell.nivel || spell.level || 'Truque')}</span>
+                const sname = spellName(spell);
+                const alreadyAdded = currentSpells.some(s => canonicalName(s.name || s) === canonicalName(sname));
+                const cantrip = isCantrip(spell);
+                const capped = cantrip ? atCantripCap() : atLeveledCap();
+                const blocked = alreadyAdded || capped;
+                const capNote = (!alreadyAdded && capped) ? `title="Limite de ${cantrip ? 'truques' : 'magias'} atingido"` : '';
+                return `<button class="w-full text-left sheet-action p-2 normal-case tracking-normal flex justify-between items-center bg-[#0f0e11]/40 border ${alreadyAdded ? 'border-green-600/40 opacity-50' : capped ? 'border-primary/5 opacity-40' : 'border-primary/5 hover:border-primary/20'}" ${capNote} ${blocked ? 'disabled' : `onclick="window.addWizardSpell('${esc(sname)}')"`}>
+                  <span class="text-xs font-semibold">${esc(sname)}</span>
+                  <span class="text-[9px] text-on-surface-variant/80">${esc(spellLevel(spell))}</span>
                 </button>`;
               }).join('')}
             </div>
@@ -3162,6 +3582,7 @@
       const current = Number(sheet.combat.hpCurrent || 0);
       const max = Number(sheet.combat.hpMax || 10);
       const temp = Number(sheet.combat.hpTemp || 0);
+      const pendingGain = Number(sheet.derived?.pendingHpGain || 0);
       const pct = Math.max(0, Math.min(100, (current / (max || 1)) * 100));
 
       return `
@@ -3188,6 +3609,15 @@
           <div class="w-full bg-[#0f0e11] h-2 rounded-full overflow-hidden border border-primary/5">
             <div class="h-full bg-gradient-to-r from-primary to-[#e6c383]" style="width: ${pct}%; background-color: #e6c383;"></div>
           </div>
+          ${pendingGain > 0 ? `
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e6c383]/30 bg-[#e6c383]/10 p-3">
+              <span class="text-xs text-[#e6c383]">Subiu de nível! Aplique <strong>+${pendingGain}</strong> ao PV máximo.</span>
+              <div class="flex gap-2">
+                <button class="sheet-action sheet-action-primary px-3 py-1.5 text-xs" data-sheet-action="apply-pv-gain">Aplicar +${pendingGain} PV</button>
+                <button class="sheet-action px-3 py-1.5 text-xs" data-sheet-action="dismiss-pv-gain">Ignorar</button>
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
     }
@@ -3196,7 +3626,7 @@
       return `
         <div class="sheet-panel-soft rounded-lg overflow-hidden border border-primary/10">
           <div class="flex overflow-x-auto border-b border-primary/15 bg-black/35">
-            ${SHEET_TABS.slice(0, 3).map(([id, label]) => `
+            ${SHEET_TABS.map(([id, label]) => `
               <button class="sheet-tab ${sheetState.tab === id ? 'active text-primary border-primary' : 'text-on-surface-variant'} px-5 py-3 border-b-2 border-transparent text-xs uppercase font-bold tracking-widest bg-transparent transition-all" data-sheet-action="tab" data-tab="${id}">
                 ${esc(label)}
               </button>
@@ -3378,9 +3808,9 @@
               ` : `
                 <div class="space-y-2 max-h-[400px] overflow-y-auto custom-scrollbar pr-1">
                   ${spells.map((sp, idx) => {
-                    const fullSpell = SPELLS.find(s => canonicalName(s.nome) === canonicalName(sp.name || sp));
-                    const lvl = fullSpell ? (fullSpell.nivel || fullSpell.level || 'Truque') : 'Magia';
-                    const escola = fullSpell?.escola || '';
+                    const fullSpell = SPELLS.find(s => canonicalName(spellName(s)) === canonicalName(sp.name || sp));
+                    const lvl = fullSpell ? spellLevel(fullSpell) : 'Magia';
+                    const escola = spellSchool(fullSpell);
                     const isExpanded = expandedIdx === idx;
                     return `
                       <div class="rounded bg-black/30 border ${isExpanded ? 'border-primary/30' : 'border-primary/5 hover:border-primary/10'} group transition-all">
@@ -3433,21 +3863,33 @@
     }
 
     function renderPortraitPanel(sheet) {
-      const defaultPortrait = "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?q=80&w=300&auto=format&fit=crop";
-      const url = sheet.narrative.portraitUrl || defaultPortrait;
+      const initials = String(sheet.identity?.name || 'NP')
+        .trim().split(/\s+/).map(w => w[0] || '').slice(0, 2).join('').toUpperCase() || 'NP';
+      const data = sheet.narrative?.portraitData || '';
+      const url = sheet.narrative?.portraitUrl || '';
+      const imgSrc = data || url;
+      const portraitHtml = imgSrc
+        ? `<img class="w-full h-full object-cover" src="${esc(imgSrc)}" alt="Retrato do Personagem" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center text-[#e6c383]/30 font-headline-lg" style="font-size:4rem;display:none;">${esc(initials)}</div>`
+        : `<div class="w-full h-full flex items-center justify-center text-[#e6c383]/30 font-headline-lg" style="font-size:4rem;">${esc(initials)}</div>`;
       return `
         <div class="sheet-panel-soft rounded-lg overflow-hidden border border-primary/10 relative group">
-          <div class="w-full aspect-[4/5] overflow-hidden bg-black/40">
-            <img class="w-full h-full object-cover" src="${esc(url)}" alt="Retrato do Personagem">
+          <div class="w-full aspect-[4/5] overflow-hidden bg-black/40 relative">
+            ${portraitHtml}
           </div>
           <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/80 to-transparent p-3 text-center">
             <h4 class="sheet-title text-base text-[#e6c383] font-serif m-0">Aparência</h4>
           </div>
-          <div class="absolute inset-0 bg-black/85 flex flex-col justify-center p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <label class="block mb-2">
-              <span class="sheet-label text-[8px] block mb-1">URL do Retrato</span>
-              <input type="text" class="sheet-input p-1.5 text-xs bg-[#0f0e11]" value="${esc(sheet.narrative.portraitUrl || '')}" data-sheet-path="narrative.portraitUrl" placeholder="Cole a URL da imagem...">
+          <div class="absolute inset-0 bg-black/85 flex flex-col justify-center p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 gap-2">
+            <label class="block cursor-pointer">
+              <span class="sheet-label text-[8px] block mb-1">Enviar imagem (até ~500 KB, fica no navegador)</span>
+              <input type="file" accept="image/*" class="hidden" onchange="window.uploadPortrait(this)">
+              <span class="block text-center text-xs text-primary underline">Escolher arquivo</span>
             </label>
+            <label class="block">
+              <span class="sheet-label text-[8px] block mb-1">Ou cole uma URL</span>
+              <input type="text" class="sheet-input p-1.5 text-xs bg-[#0f0e11]" value="${esc(url)}" data-sheet-path="narrative.portraitUrl" placeholder="Cole a URL da imagem...">
+            </label>
+            ${data ? `<button class="sheet-action px-2 py-1 text-[10px]" onclick="window.clearPortrait()">Remover imagem enviada</button>` : ''}
             <label class="block">
               <span class="sheet-label text-[8px] block mb-1">Notas Visuais</span>
               <textarea class="sheet-textarea p-1.5 text-xs bg-[#0f0e11] min-h-[60px]" data-sheet-path="narrative.appearance">${esc(sheet.narrative.appearance || '')}</textarea>
@@ -3456,6 +3898,31 @@
         </div>
       `;
     }
+
+    window.uploadPortrait = (input) => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const MAX = 500 * 1024;
+      if (file.size > MAX) {
+        sheetState.message = `Imagem grande demais (${(file.size / 1024).toFixed(0)} KB). Limite ~500 KB para caber no armazenamento local.`;
+        renderSheetApp();
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        sheetState.current.narrative = sheetState.current.narrative || {};
+        sheetState.current.narrative.portraitData = String(reader.result || '');
+        sheetState.message = 'Retrato carregado localmente.';
+        renderSheetApp();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.clearPortrait = () => {
+      sheetState.current.narrative = sheetState.current.narrative || {};
+      delete sheetState.current.narrative.portraitData;
+      renderSheetApp();
+    };
 
     function renderEquipmentPanel(sheet) {
       const items = sheet.equipment.items || [];
@@ -3601,11 +4068,9 @@
         el.onchange = () => {
           const path = el.dataset.sheetPath;
           let value = el.type === 'number' ? Number(el.value) : el.value;
-          if (path === 'origin.languagesText') {
-            sheetState.current.origin.languages = String(value).split(',').map(v => v.trim()).filter(Boolean);
-          } else if (path === 'spellcasting.spellsText') {
-            sheetState.current.spellcasting.spells = String(value).split('\n').map(v => v.trim()).filter(Boolean).map(name => ({ name }));
-          } else if (el.dataset.sheetSpecial === 'class') {
+        if (path === 'spellcasting.spellsText') {
+          sheetState.current.spellcasting.spells = String(value).split('\n').map(v => v.trim()).filter(Boolean).map(name => ({ name }));
+        } else if (el.dataset.sheetSpecial === 'class') {
             applyClassDefaults(sheetState.current, value);
           } else if (el.dataset.sheetSpecial === 'species') {
             applySpeciesDefaults(sheetState.current, value);
@@ -3685,8 +4150,7 @@
         await characterStore.save(computeDerived(sheetState.current));
         sheetState.mode = 'edit';
       } else if (action === 'apply-bg-features') {
-        const bgName = el.dataset.bg;
-        const bg = findBackgroundData(bgName);
+        const bg = getBackground(sheetState.current);
         if (bg) {
           const skills = sheetState.current.proficiencies.skills || [];
           (bg.pericias || []).forEach(sk => {
@@ -3700,47 +4164,66 @@
           }
           sheetState.current.origin.toolProficiencies = tools;
 
-          let notes = sheetState.current.notes || '';
-          const featStr = `Talento de Origem: ${bg.talento}`;
-          if (!notes.includes(featStr)) {
-            notes = notes ? `${notes}\n${featStr}` : featStr;
+          if (bg.talento) {
+            let notes = sheetState.current.notes || '';
+            const featStr = `Talento de Origem: ${bg.talento}`;
+            if (!notes.includes(featStr)) {
+              notes = notes ? `${notes}\n${featStr}` : featStr;
+            }
+            sheetState.current.notes = notes;
           }
-          sheetState.current.notes = notes;
 
-          sheetState.message = `Proficiências e Talento do antecedente ${bg.nome} aplicados!`;
+          sheetState.message = `Perícias e Talento do antecedente ${bg.nome} aplicados!`;
         }
       } else if (action === 'apply-bg-equipment') {
-        const bgName = el.dataset.bg;
-        const bg = findBackgroundData(bgName);
+        const bg = getBackground(sheetState.current);
         if (bg) {
-          sheetState.current.origin.equipmentNotes = bg.equipamento;
-
-          const goldMatch = bg.equipamento.match(/\b(\d+)\s*po\b/i);
-          if (goldMatch) {
-            sheetState.current.equipment.coins.po = Number(goldMatch[1]);
-          }
-
-          const cleanText = bg.equipamento.replace(/\b\d+\s*po\b/gi, '').trim();
-          const parts = cleanText.split(/,|\be\b/i).map(p => p.replace(/[.]$/, '').trim()).filter(Boolean);
-          const bgItems = [];
-          parts.forEach(part => {
-            const pLower = part.toLowerCase();
-            if (pLower.includes('mochila') || pLower.includes('roupas') || pLower.includes('símbolo sagrado') || pLower.includes('livro') || pLower.includes('ferramentas') || pLower.includes('kit') || pLower.includes('pé de cabra') || pLower.includes('martelo') || pLower.includes('cravos') || pLower.includes('corda') || pLower.includes('espelho') || pLower.includes('perfume') || pLower.includes('balança') || pLower.includes('baú') || pLower.includes('tinteiro') || pLower.includes('pena') || pLower.includes('pergaminho') || pLower.includes('adaga') || pLower.includes('cobertor') || pLower.includes('diário') || pLower.includes('foice') || pLower.includes('algibeira') || pLower.includes('pá') || pLower.includes('lança') || pLower.includes('algema') || pLower.includes('apito') || pLower.includes('cajado') || pLower.includes('pederneira') || pLower.includes('tenda') || pLower.includes('anel') || pLower.includes('espada') || pLower.includes('baralho') || pLower.includes('lantern')) {
-              const resolved = resolveEquipmentItems(part);
-              if (resolved && resolved.length) {
-                bgItems.push({ name: resolved[0].nome, qty: 1, notes: 'Antecedente (Resolvido)' });
-              } else {
-                bgItems.push({ name: part, qty: 1, notes: 'Antecedente' });
-              }
+          const isCustom = sheetState.current.origin.background === CUSTOM_BG_KEY;
+          if (isCustom) {
+            const cb = ensureCustomBackground(sheetState.current);
+            const bgItems = (cb.equipamento_items || []).map(it => {
+              const found = ITEMS.find(i => canonicalName(i.nome || i.name) === canonicalName(it.name));
+              const wt = found ? (parseFloat(String(found.peso || '0').replace(/[^\d.]/g, '')) || 0) : 0;
+              return { name: it.name, qty: Number(it.qty || 1), weight: wt, notes: 'Antecedente (Arsenal)' };
+            });
+            if (bgItems.length) {
+              sheetState.current.equipment.items = [
+                ...(sheetState.current.equipment.items || []),
+                ...bgItems
+              ];
             }
-          });
-          if (bgItems.length) {
-            sheetState.current.equipment.items = [
-              ...(sheetState.current.equipment.items || []),
-              ...bgItems
-            ];
+            sheetState.current.origin.equipmentNotes = (cb.equipamento_items || []).map(it => `${it.qty || 1}x ${it.name}`).join(', ');
+            const gold = Number(cb.ouro || 0);
+            if (gold) sheetState.current.equipment.coins.po = gold;
+            sheetState.message = `Equipamento e ouro do antecedente ${bg.nome} aplicados!`;
+          } else {
+            sheetState.current.origin.equipmentNotes = bg.equipamento || '';
+
+            const gold = Number((String(bg.equipamento || '').match(/\b(\d+)\s*po\b/i) || [])[1] || 0);
+            if (gold) sheetState.current.equipment.coins.po = gold;
+
+            const cleanText = (bg.equipamento || '').replace(/\b\d+\s*po\b/gi, '').trim();
+            const parts = cleanText.split(/,|\be\b/i).map(p => p.replace(/[.]$/, '').trim()).filter(Boolean);
+            const bgItems = [];
+            parts.forEach(part => {
+              const pLower = part.toLowerCase();
+              if (pLower.includes('mochila') || pLower.includes('roupas') || pLower.includes('símbolo sagrado') || pLower.includes('livro') || pLower.includes('ferramentas') || pLower.includes('kit') || pLower.includes('pé de cabra') || pLower.includes('martelo') || pLower.includes('cravos') || pLower.includes('corda') || pLower.includes('espelho') || pLower.includes('perfume') || pLower.includes('balança') || pLower.includes('baú') || pLower.includes('tinteiro') || pLower.includes('pena') || pLower.includes('pergaminho') || pLower.includes('adaga') || pLower.includes('cobertor') || pLower.includes('diário') || pLower.includes('foice') || pLower.includes('algibeira') || pLower.includes('pá') || pLower.includes('lança') || pLower.includes('algema') || pLower.includes('apito') || pLower.includes('cajado') || pLower.includes('pederneira') || pLower.includes('tenda') || pLower.includes('anel') || pLower.includes('espada') || pLower.includes('baralho') || pLower.includes('lantern')) {
+                const resolved = resolveEquipmentItems(part);
+                if (resolved && resolved.length) {
+                  bgItems.push({ name: resolved[0].nome, qty: 1, notes: 'Antecedente (Resolvido)' });
+                } else {
+                  bgItems.push({ name: part, qty: 1, notes: 'Antecedente' });
+                }
+              }
+            });
+            if (bgItems.length) {
+              sheetState.current.equipment.items = [
+                ...(sheetState.current.equipment.items || []),
+                ...bgItems
+              ];
+            }
+            sheetState.message = `Equipamento e ouro do antecedente ${bg.nome} aplicados!`;
           }
-          sheetState.message = `Equipamento e ouro do antecedente ${bg.nome} aplicados!`;
         }
       } else if (action === 'save-current') {
         sheetState.current = await characterStore.save(computeDerived(sheetState.current));
@@ -3755,6 +4238,20 @@
         sheetState.current.equipment.items.push({ name: el.dataset.item, qty: 1, notes: '' });
       } else if (action === 'add-spell') {
         sheetState.current.spellcasting.spells.push({ name: el.dataset.spell });
+      } else if (action === 'apply-pv-gain') {
+        const gain = Number(sheetState.current.derived?.pendingHpGain || 0);
+        if (gain > 0) {
+          sheetState.current.combat.hpMax = Number(sheetState.current.combat.hpMax || 0) + gain;
+          sheetState.current.combat.hpCurrent = Number(sheetState.current.combat.hpCurrent || 0) + gain;
+        }
+        sheetState.current.meta = sheetState.current.meta || {};
+        sheetState.current.meta.lastLevel = Number(sheetState.current.identity.level || 1);
+        computeDerived(sheetState.current);
+        sheetState.message = `+${gain} PV aplicados pelo novo nível.`;
+      } else if (action === 'dismiss-pv-gain') {
+        sheetState.current.meta = sheetState.current.meta || {};
+        sheetState.current.meta.lastLevel = Number(sheetState.current.identity.level || 1);
+        computeDerived(sheetState.current);
       }
       await renderSheetApp();
     }

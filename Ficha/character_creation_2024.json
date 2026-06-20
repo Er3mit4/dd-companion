@@ -279,5 +279,24 @@
   "multiclass": {
     "summary": "Nível total controla XP e bônus de proficiência. Dados de vida podem ser agrupados por tipo. Validação completa de pré-requisitos fica para fase futura.",
     "spellSlotPolicy": "Suporte básico de registro manual no MVP."
+  },
+  "creationLimits": {
+    "abilityScoreCap": 20,
+    "abilityScoreFloor": 3,
+    "backgroundBonus": "Antecedente concede +2/+1 em dois atributos diferentes OU +1/+1/+1 em três diferentes, sem ultrapassar 20.",
+    "spellsAtLevel1": {
+      "barbaro": { "caster": false },
+      "bardo": { "caster": true, "cantrips": 2, "known": 4, "prepared": false },
+      "bruxo": { "caster": true, "cantrips": 2, "known": 2, "prepared": false },
+      "clerigo": { "caster": true, "cantrips": 3, "known": null, "prepared": true },
+      "druida": { "caster": true, "cantrips": 2, "known": null, "prepared": true },
+      "feiticeiro": { "caster": true, "cantrips": 4, "known": 2, "prepared": false },
+      "guardiao": { "caster": false, "note": "Patrulheiro passa a conjurar no nível 2." },
+      "guerreiro": { "caster": false },
+      "ladino": { "caster": false },
+      "mago": { "caster": true, "cantrips": 3, "known": 6, "prepared": false, "spellbook": true },
+      "monge": { "caster": false },
+      "paladino": { "caster": false, "note": "Paladino passa a conjurar no nível 2." }
+    }
   }
 }
