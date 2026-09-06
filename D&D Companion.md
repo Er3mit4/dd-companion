@@ -51,7 +51,7 @@
 
 ---
 
-## Fase 5 — Ficha de Personagem 🛠️ (beta)
+## Fase 5 — Ficha de Personagem ✅ (concluído)
 
 - Criar, salvar, duplicar, excluir e editar fichas localmente (localStorage)
 - Criação guiada (wizard de 5 passos) + editor em branco
@@ -63,8 +63,7 @@
 - **Integração por cards entre módulos:** magias (Grimório), itens/ferramentas/equipamento (Arsenal), raça/classe/subclasse (Raças & Classes)
 - Retrato offline (iniciais locais + upload base64)
 - Exportar/importar ficha (JSON)
-- **Próximos passos:** testes de morte, espaços de magia, descansos (curto/longo), condições/exaustão/concentração e assistente de level-up guiado
-- **Próxima etapa planejada (06/09/2026; não implementada):** [Estrutura de dados robusta e conclusão da ficha digital 2024](docs/plans/proxima-etapa-ficha-2024.md) — IDs estáveis, catálogos validados, migração das fichas, regras do Livro do Jogador 2024 e automação de efeitos com evolução de classe única até o nível 20.
+- **Implementação de combate e regras 2024 (concluído):** [Estrutura de dados robusta e conclusão da ficha digital 2024](docs/plans/proxima-etapa-ficha-2024.md) — IDs estáveis em todos os catálogos, dataset D&D 2024 (10 espécies, 16 antecedentes, 12 classes e 48 subclasses), testes de morte, descansos (curto/longo), concentração, condições mecânicas e assistente de level-up 1–20 atômico com histórico e reversão.
 
 ---
 

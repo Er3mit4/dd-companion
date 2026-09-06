@@ -131,7 +131,7 @@ Fontes auxiliares dos três livros principais ficam no mesmo pacote `Livro-de-Re
 2. ✅ **Arsenal** — Itens, armas, armaduras, equipamentos (527 itens, concluído)
 3. ✅ **Bestiário** — Monstros e criaturas (345 monstros, concluído)
 4. ✅ **Raças & Classes** — Detalhes, subclasses, mecânicas e tabelas integradas
-5. 🛠️ **Ficha de Personagem** — CRUD com localStorage (**beta**: criação guiada, editor, antecedente customizado integrado ao Arsenal, limites de criação por classe/nível, rastreador de PV ao subir nível; em construção — testes de morte, espaços de magia, descansos e assistente de level-up são próximos passos)
+5. ✅ **Ficha de Personagem** — CRUD com localStorage V2 (CharacterV2, criação guiada D&D 2024, motor de regras puras, sessões de combate com PV temporários, testes de morte com rolagens físicas/digitais, descansos curto/longo, concentração, condições 2024 e assistente de level-up 1–20 com histórico e reversão)
 6. ✅ **Dashboard/App unificado** — Grimório, Arsenal, Bestiário e Raças & Classes integrados na raiz (concluído)
 
 > O uso principal deve acontecer pelo `index.html` da raiz. As pastas dos módulos continuam separadas para extração, revisão, rebuild e manutenção dos dados; abrir `Grimorio/index.html`, `Arsenal/index.html` ou `Bestiario/index.html` redireciona para a rota correspondente do app unificado. Para depuração isolada, use `?standalone=1`.
