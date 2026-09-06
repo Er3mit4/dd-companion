@@ -1,0 +1,197 @@
+{
+  "itens": [
+    {
+      "nome": "POÇÃO DE INVULNERABILIDADE",
+      "categoria": "Poção",
+      "tipo": null,
+      "raridade": "rara",
+      "sintonizacao": false,
+      "descricao": "Por 1 minuto após beber esta poção, você adquire resistência a todos os danos. O líquido xaroposo dessa poção parece ferro derretido.",
+      "tabelas": [],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    },
+    {
+      "nome": "POÇÃO DE LER MENTES",
+      "categoria": "Poção",
+      "tipo": null,
+      "raridade": "rara",
+      "sintonizacao": false,
+      "descricao": "Quando bebe esta poção, você ganha os efeitos da magia detectar pensamentos (CD de resistência 13). O líquido roxo denso dessa poção tem uma nuvem ovoide rosa flutuando nele.",
+      "tabelas": [],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    },
+    {
+      "nome": "POÇÃO DE LONGEVIDADE",
+      "categoria": "Poção",
+      "tipo": null,
+      "raridade": "muito rara",
+      "sintonizacao": false,
+      "descricao": "Quando bebe esta poção, sua idade física é reduzida em 1d6 + 6 anos, até o mínimo de 13 anos. Cada vez subsequente que você beber uma poção de longevidade, existe 10 por cento de chance, cumulativo, de você envelhecer 1d6 + 6 anos, invés. Suspenso no líquido àmbar tem um rabo de escorpião, uma presa de víbora, uma aranha morta e um minúsculo coração que, sem qualquer lógica, ainda bate. Estes ingredientes desaparecem quando a poção é aberta.",
+      "tabelas": [],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    },
+    {
+      "nome": "POÇÃO DE RESISTÊNCIA",
+      "categoria": "Poção",
+      "tipo": null,
+      "raridade": "incomum",
+      "sintonizacao": false,
+      "descricao": "Quando bebe esta poção, você ganha resistência a um tipo de dano por 1 hora. O Mestre escolhe o tipo ou o determina aleatoriamente das opções abaixo.",
+      "tabelas": [
+        {
+          "headers": [
+            "d10",
+            "Tipo de Dano"
+          ],
+          "rows": [
+            [
+              "1",
+              "Ácido"
+            ],
+            [
+              "2",
+              "Frio"
+            ],
+            [
+              "3",
+              "Fogo"
+            ],
+            [
+              "4",
+              "Energia"
+            ],
+            [
+              "5",
+              "Elétrico"
+            ],
+            [
+              "6",
+              "Necrótico"
+            ],
+            [
+              "7",
+              "Veneno"
+            ],
+            [
+              "8",
+              "Psíquico"
+            ],
+            [
+              "9",
+              "Radiante"
+            ],
+            [
+              "10",
+              "Trovejante"
+            ]
+          ]
+        }
+      ],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    },
+    {
+      "nome": "POÇÃO DE RESPIRAR NA ÁGUA",
+      "categoria": "Poção",
+      "tipo": null,
+      "raridade": "incomum",
+      "sintonizacao": false,
+      "descricao": "Você pode respirar embaixo d'água por 1 hora após beber esta poção. Seu fluido verde nebuloso cheira a maresia e possui uma bolha similar a uma água-viva flutuando nele.",
+      "tabelas": [],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    },
+    {
+      "nome": "POÇÃO DE SOPRO DE FOGO",
+      "categoria": "Poção",
+      "tipo": null,
+      "raridade": "incomum",
+      "sintonizacao": false,
+      "descricao": "Quando bebe esta poção, você pode usar uma ação bônus para exalar fogo em um alvo a até 9 metros de você. O alvo deve realizar um teste de resistência de Destreza CD 13, sofrendo 4d6 de dano de fogo se falhar na resistência, ou metade desse dano caso obtenha sucesso. O efeito termina após você expelir fogo três vezes, ou após 1 hora se passar.",
+      "tabelas": [],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    },
+    {
+      "nome": "POÇÃO DE VELOCIDADE",
+      "categoria": "Poção",
+      "tipo": null,
+      "raridade": "muito rara",
+      "sintonizacao": false,
+      "descricao": "Quando bebe esta poção, você ganha os efeitos da magia velocidade por 1 minuto (não requer concentração). O fluido amarelo da poção é matizado de preto e gira em torno de si.",
+      "tabelas": [],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    },
+    {
+      "nome": "POÇÃO DE VITALIDADE",
+      "categoria": "Poção",
+      "tipo": null,
+      "raridade": "muito rara",
+      "sintonizacao": false,
+      "descricao": "Quando bebe esta poção, ela remove qualquer exaustão que você esteja sofrendo e cura qualquer doença ou veneno afetando você. Pelas próximas 24 horas, você recupera o valor máximo de pontos de vida para cada Dado de Vida que você gastar. O líquido carmesim da poção pulsa regularmente com luz pálida, lembrando as batidas de um coração.",
+      "tabelas": [],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    },
+    {
+      "nome": "POÇÃO DE VOO",
+      "categoria": "Poção",
+      "tipo": null,
+      "raridade": "muito rara",
+      "sintonizacao": false,
+      "descricao": "Quando bebe esta poção, você ganha deslocamento de voo igual ao seu deslocamento de caminhada por 1 hora, e pode planar. Se você estiver no ar quando o efeito da poção acabar, você cairá, a não ser que tenha outros meios de permanecer no ar. O líquido transparente dessa poção flutua no topo do recipiente dela e possui impurezas nebulosas flutuando nele.",
+      "tabelas": [],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    },
+    {
+      "nome": "POÇO DOS MUITOS MUNDOS",
+      "categoria": "Item maravilhoso",
+      "tipo": null,
+      "raridade": "lendário",
+      "sintonizacao": false,
+      "descricao": "Este tecido negro elegante, macio como seda, é dobrado para ter as dimensões de um lenço. Ele se desdobra em uma folha circular de 1,8 metro de diâmetro.\n\nVocê pode usar esta ação para desdobrar e colocar o poço dos muitos mundos em uma superfície sólida, onde ele criará um portal de via dupla para outro mundo ou plano de existência. Cada vez que o item abre um portal, o Mestre decide para onde ele leva. Você pode usar uma ação para fechar um portal aberto ao segurar as bordas do tecido e dobra-lo. Quando o poço dos muitos mundos abrir um portal, ele não poderá fazê-lo novamente por 1d8 horas.",
+      "tabelas": [],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    },
+    {
+      "nome": "ÓCULOS NOTURNOS",
+      "categoria": "Item maravilhoso",
+      "tipo": null,
+      "raridade": "incomum",
+      "sintonizacao": false,
+      "descricao": "Enquanto estiver usando este par de lentes negras, você tem visão no escuro com alcance de 18 metros. Se você já tiver visão no escuro, usar os óculos aumenta seu alcance em 18 metros.",
+      "tabelas": [],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    },
+    {
+      "nome": "OLHOS DE ÁGUA",
+      "categoria": "Item maravilhoso",
+      "tipo": null,
+      "raridade": "incomum",
+      "sintonizacao": true,
+      "descricao": "Estas lentes de cristal se encaixam nos olhos. Enquanto estiver as usando, você tem vantagem em testes de Sabedoria (Percepção) que tenham a ver com a visão. Em condições de visibilidade clara, você pode perceber os detalhes mesmo de criatura e objetos extremamente distantes de até 60 centímetros de tamanho.",
+      "tabelas": [],
+      "pagina_livro": null,
+      "pagina_pdf": 204,
+      "referencia": null
+    }
+  ]
+}

@@ -1,0 +1,430 @@
+{
+  "case": "arsenal-page-204",
+  "book": "dmg",
+  "page_pdf": 204,
+  "image": "docs\\nuextract_eval\\arsenal-page-204.png",
+  "raw": "docs\\nuextract_eval\\arsenal-page-204.nuextract.txt",
+  "parsed": "docs\\nuextract_eval\\arsenal-page-204.nuextract.json",
+  "comparison": {
+    "records": [
+      {
+        "name": "POÇÃO DE INVULNERABILIDADE",
+        "current_categoria": "Item mágico",
+        "nuextract_categoria": "Poção",
+        "current_tipo": "Poção",
+        "nuextract_tipo": null,
+        "current_pagina_livro": 203,
+        "nuextract_pagina_livro": null,
+        "tables_match_current": true,
+        "description_contained_in_current": true
+      },
+      {
+        "name": "POÇÃO DE LER MENTES",
+        "current_categoria": "Item mágico",
+        "nuextract_categoria": "Poção",
+        "current_tipo": "Poção",
+        "nuextract_tipo": null,
+        "current_pagina_livro": 203,
+        "nuextract_pagina_livro": null,
+        "tables_match_current": true,
+        "description_contained_in_current": true
+      },
+      {
+        "name": "POÇÃO DE LONGEVIDADE",
+        "current_categoria": "Item mágico",
+        "nuextract_categoria": "Poção",
+        "current_tipo": "Poção",
+        "nuextract_tipo": null,
+        "current_pagina_livro": 203,
+        "nuextract_pagina_livro": null,
+        "tables_match_current": true,
+        "description_contained_in_current": false
+      },
+      {
+        "name": "POÇÃO DE RESISTÊNCIA",
+        "current_categoria": "Item mágico",
+        "nuextract_categoria": "Poção",
+        "current_tipo": "Poção",
+        "nuextract_tipo": null,
+        "current_pagina_livro": 203,
+        "nuextract_pagina_livro": null,
+        "tables_match_current": true,
+        "description_contained_in_current": true
+      },
+      {
+        "name": "POÇÃO DE RESPIRAR NA ÁGUA",
+        "current_categoria": "Item mágico",
+        "nuextract_categoria": "Poção",
+        "current_tipo": "Poção",
+        "nuextract_tipo": null,
+        "current_pagina_livro": 203,
+        "nuextract_pagina_livro": null,
+        "tables_match_current": true,
+        "description_contained_in_current": true
+      },
+      {
+        "name": "POÇÃO DE SOPRO DE FOGO",
+        "current_categoria": "Item mágico",
+        "nuextract_categoria": "Poção",
+        "current_tipo": "Poção",
+        "nuextract_tipo": null,
+        "current_pagina_livro": 203,
+        "nuextract_pagina_livro": null,
+        "tables_match_current": true,
+        "description_contained_in_current": true
+      },
+      {
+        "name": "POÇÃO DE VELOCIDADE",
+        "current_categoria": "Item mágico",
+        "nuextract_categoria": "Poção",
+        "current_tipo": "Poção",
+        "nuextract_tipo": null,
+        "current_pagina_livro": 203,
+        "nuextract_pagina_livro": null,
+        "tables_match_current": true,
+        "description_contained_in_current": true
+      },
+      {
+        "name": "POÇÃO DE VITALIDADE",
+        "current_categoria": "Item mágico",
+        "nuextract_categoria": "Poção",
+        "current_tipo": "Poção",
+        "nuextract_tipo": null,
+        "current_pagina_livro": 203,
+        "nuextract_pagina_livro": null,
+        "tables_match_current": true,
+        "description_contained_in_current": true
+      },
+      {
+        "name": "POÇÃO DE VOO",
+        "current_categoria": "Item mágico",
+        "nuextract_categoria": "Poção",
+        "current_tipo": "Poção",
+        "nuextract_tipo": null,
+        "current_pagina_livro": 203,
+        "nuextract_pagina_livro": null,
+        "tables_match_current": true,
+        "description_contained_in_current": true
+      },
+      {
+        "name": "POÇO DOS MUITOS MUNDOS",
+        "current_categoria": "Item mágico",
+        "nuextract_categoria": "Item maravilhoso",
+        "current_tipo": "Item maravilhoso",
+        "nuextract_tipo": null,
+        "current_pagina_livro": 203,
+        "nuextract_pagina_livro": null,
+        "tables_match_current": true,
+        "description_contained_in_current": false
+      },
+      {
+        "name": "ÓCULOS NOTURNOS",
+        "current_categoria": "Item mágico",
+        "nuextract_categoria": "Item maravilhoso",
+        "current_tipo": "Item maravilhoso",
+        "nuextract_tipo": null,
+        "current_pagina_livro": 203,
+        "nuextract_pagina_livro": null,
+        "tables_match_current": true,
+        "description_contained_in_current": true
+      },
+      {
+        "name": "OLHOS DE ÁGUA",
+        "status": "missing-current"
+      }
+    ]
+  },
+  "review_candidates": [
+    {
+      "name": "POÇÃO DE INVULNERABILIDADE",
+      "status": "no_candidate",
+      "reasons": [
+        "no_structured_table_or_safe_change"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_category_type",
+        "preserve_existing_pagination"
+      ],
+      "preserved_fields": {
+        "id": "guia-do-mestre-item-magico-pocao-de-invulnerabilidade",
+        "categoria": "Item mágico",
+        "tipo": "Poção",
+        "fonte": "Guia do Mestre",
+        "pagina_livro": 203,
+        "pagina_pdf": 204,
+        "referencia": "203"
+      }
+    },
+    {
+      "name": "POÇÃO DE LER MENTES",
+      "status": "no_candidate",
+      "reasons": [
+        "no_structured_table_or_safe_change"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_category_type",
+        "preserve_existing_pagination"
+      ],
+      "preserved_fields": {
+        "id": "guia-do-mestre-item-magico-pocao-de-ler-mentes",
+        "categoria": "Item mágico",
+        "tipo": "Poção",
+        "fonte": "Guia do Mestre",
+        "pagina_livro": 203,
+        "pagina_pdf": 204,
+        "referencia": "203"
+      }
+    },
+    {
+      "name": "POÇÃO DE LONGEVIDADE",
+      "status": "no_candidate",
+      "reasons": [
+        "no_structured_table_or_safe_change"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_category_type",
+        "preserve_existing_pagination",
+        "do_not_replace_description_without_manual_review"
+      ],
+      "preserved_fields": {
+        "id": "guia-do-mestre-item-magico-pocao-de-longevidade",
+        "categoria": "Item mágico",
+        "tipo": "Poção",
+        "fonte": "Guia do Mestre",
+        "pagina_livro": 203,
+        "pagina_pdf": 204,
+        "referencia": "203"
+      }
+    },
+    {
+      "name": "POÇÃO DE RESISTÊNCIA",
+      "status": "accepted_candidate",
+      "reasons": [],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_category_type",
+        "preserve_existing_pagination"
+      ],
+      "preserved_fields": {
+        "id": "guia-do-mestre-item-magico-pocao-de-resistencia",
+        "categoria": "Item mágico",
+        "tipo": "Poção",
+        "fonte": "Guia do Mestre",
+        "pagina_livro": 203,
+        "pagina_pdf": 204,
+        "referencia": "203"
+      },
+      "proposed_changes": {
+        "descricao_blocos": [
+          {
+            "type": "table",
+            "headers": [
+              "d10",
+              "Tipo de Dano"
+            ],
+            "rows": [
+              [
+                "1",
+                "Ácido"
+              ],
+              [
+                "2",
+                "Frio"
+              ],
+              [
+                "3",
+                "Fogo"
+              ],
+              [
+                "4",
+                "Energia"
+              ],
+              [
+                "5",
+                "Elétrico"
+              ],
+              [
+                "6",
+                "Necrótico"
+              ],
+              [
+                "7",
+                "Veneno"
+              ],
+              [
+                "8",
+                "Psíquico"
+              ],
+              [
+                "9",
+                "Radiante"
+              ],
+              [
+                "10",
+                "Trovejante"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "POÇÃO DE RESPIRAR NA ÁGUA",
+      "status": "no_candidate",
+      "reasons": [
+        "no_structured_table_or_safe_change"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_category_type",
+        "preserve_existing_pagination"
+      ],
+      "preserved_fields": {
+        "id": "guia-do-mestre-item-magico-pocao-de-respirar-na-agua",
+        "categoria": "Item mágico",
+        "tipo": "Poção",
+        "fonte": "Guia do Mestre",
+        "pagina_livro": 203,
+        "pagina_pdf": 204,
+        "referencia": "203"
+      }
+    },
+    {
+      "name": "POÇÃO DE SOPRO DE FOGO",
+      "status": "no_candidate",
+      "reasons": [
+        "no_structured_table_or_safe_change"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_category_type",
+        "preserve_existing_pagination"
+      ],
+      "preserved_fields": {
+        "id": "guia-do-mestre-item-magico-pocao-de-sopro-de-fogo",
+        "categoria": "Item mágico",
+        "tipo": "Poção",
+        "fonte": "Guia do Mestre",
+        "pagina_livro": 203,
+        "pagina_pdf": 204,
+        "referencia": "203"
+      }
+    },
+    {
+      "name": "POÇÃO DE VELOCIDADE",
+      "status": "no_candidate",
+      "reasons": [
+        "no_structured_table_or_safe_change"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_category_type",
+        "preserve_existing_pagination"
+      ],
+      "preserved_fields": {
+        "id": "guia-do-mestre-item-magico-pocao-de-velocidade",
+        "categoria": "Item mágico",
+        "tipo": "Poção",
+        "fonte": "Guia do Mestre",
+        "pagina_livro": 203,
+        "pagina_pdf": 204,
+        "referencia": "203"
+      }
+    },
+    {
+      "name": "POÇÃO DE VITALIDADE",
+      "status": "no_candidate",
+      "reasons": [
+        "no_structured_table_or_safe_change"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_category_type",
+        "preserve_existing_pagination"
+      ],
+      "preserved_fields": {
+        "id": "guia-do-mestre-item-magico-pocao-de-vitalidade",
+        "categoria": "Item mágico",
+        "tipo": "Poção",
+        "fonte": "Guia do Mestre",
+        "pagina_livro": 203,
+        "pagina_pdf": 204,
+        "referencia": "203"
+      }
+    },
+    {
+      "name": "POÇÃO DE VOO",
+      "status": "no_candidate",
+      "reasons": [
+        "no_structured_table_or_safe_change"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_category_type",
+        "preserve_existing_pagination"
+      ],
+      "preserved_fields": {
+        "id": "guia-do-mestre-item-magico-pocao-de-voo",
+        "categoria": "Item mágico",
+        "tipo": "Poção",
+        "fonte": "Guia do Mestre",
+        "pagina_livro": 203,
+        "pagina_pdf": 204,
+        "referencia": "203"
+      }
+    },
+    {
+      "name": "POÇO DOS MUITOS MUNDOS",
+      "status": "no_candidate",
+      "reasons": [
+        "no_structured_table_or_safe_change"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_category_type",
+        "preserve_existing_pagination",
+        "do_not_replace_description_without_manual_review"
+      ],
+      "preserved_fields": {
+        "id": "guia-do-mestre-item-magico-poco-dos-muitos-mundos",
+        "categoria": "Item mágico",
+        "tipo": "Item maravilhoso",
+        "fonte": "Guia do Mestre",
+        "pagina_livro": 203,
+        "pagina_pdf": 204,
+        "referencia": "203"
+      }
+    },
+    {
+      "name": "ÓCULOS NOTURNOS",
+      "status": "no_candidate",
+      "reasons": [
+        "no_structured_table_or_safe_change"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_category_type",
+        "preserve_existing_pagination"
+      ],
+      "preserved_fields": {
+        "id": "guia-do-mestre-item-magico-oculos-noturnos",
+        "categoria": "Item mágico",
+        "tipo": "Item maravilhoso",
+        "fonte": "Guia do Mestre",
+        "pagina_livro": 203,
+        "pagina_pdf": 204,
+        "referencia": "203"
+      }
+    },
+    {
+      "name": "OLHOS DE ÁGUA",
+      "status": "rejected",
+      "reasons": [
+        "missing-current"
+      ]
+    }
+  ]
+}

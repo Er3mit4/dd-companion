@@ -1,0 +1,65 @@
+{
+  "monstros": [
+    {
+      "nome": "AARAKOCRA",
+      "tipo_linha": "Humanoide Médio (aarakocra)",
+      "tamanho": "Médio",
+      "tipo_criatura": "humanoide",
+      "alinhamento": "neutro e bom",
+      "ca": "12",
+      "pv": "13 (3d8)",
+      "pv_dados": "3d8",
+      "deslocamento": "6 m, voo 15 m",
+      "habilidades": {
+        "FOR": {
+          "valor": 10,
+          "mod": "+0"
+        },
+        "DES": {
+          "valor": 14,
+          "mod": "+2"
+        },
+        "CON": {
+          "valor": 10,
+          "mod": "+0"
+        },
+        "INT": {
+          "valor": 11,
+          "mod": "+0"
+        },
+        "SAB": {
+          "valor": 12,
+          "mod": "+1"
+        },
+        "CAR": {
+          "valor": 11,
+          "mod": "+0"
+        }
+      },
+      "pericias": "Percepção +5",
+      "sentidos": "Percepção passiva 15",
+      "idiomas": "Auran",
+      "nd": "1/4 (50 XP)",
+      "xp": "50 XP",
+      "descricao": "Aarakocras alcançam o Vórtice Uivante, uma tempestade interminável de poderosos ventos e rajadas de chuva que envolvem o tranquilo reino de Aaqa no Plano Elemental do Ar. Fazendo patronos aéreos, esses humanoides similares a pássaros guardam as fronteiras ventosas de seu lar contra invasores do Plano Elemental da Terra, como gárgulas, seus inimigos jurados.",
+      "habilidades_especiais": [
+        {
+          "nome": "Ataque de Mergulho",
+          "descricao": "Se o aarakocra estiver voando e mergulhar, pelo menos 9 metros, em linha reta em direção de um alvo e então atingi-lo com um ataque corpo-a-corpo armado, o ataque causa 3 (1d6) de dano extra ao alvo."
+        }
+      ],
+      "acoes": [
+        {
+          "nome": "Garra",
+          "descricao": "Ataque Corpo-a-Corpo com Arma: +4 para atingir, alcance 1,5 m, um alvo. Acerto: 4 (1d4 + 2) de dano cortante."
+        },
+        {
+          "nome": "Azagaia",
+          "descricao": "Ataque à Distância com Arma: +4 para atingir, alcance 1,5 m ou 9/36 m, um alvo. Acerto: 5 (1d6 + 2) de dano perfurante."
+        }
+      ],
+      "pagina_livro": null,
+      "pagina_pdf": 13
+    }
+  ]
+}

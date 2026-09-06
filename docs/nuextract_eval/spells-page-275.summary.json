@@ -1,0 +1,111 @@
+{
+  "case": "spells-page-275",
+  "book": "phb",
+  "page_pdf": 275,
+  "image": "docs\\nuextract_eval\\spells-page-275.png",
+  "raw": "docs\\nuextract_eval\\spells-page-275.nuextract.txt",
+  "parsed": "docs\\nuextract_eval\\spells-page-275.nuextract.json",
+  "comparison": {
+    "records": [
+      {
+        "name": "RECIPIENTE ARCANO",
+        "current_has_action_leak": false,
+        "nuextract_has_action_leak": false,
+        "current_length": 2066,
+        "nuextract_length": 2512,
+        "length_ratio": 1.216,
+        "classes_missing_in_nuextract": true,
+        "notable_nuextract_ocr_errors": []
+      },
+      {
+        "name": "RECUO ACELERADO",
+        "current_has_action_leak": true,
+        "nuextract_has_action_leak": false,
+        "current_length": 228,
+        "nuextract_length": 216,
+        "length_ratio": 0.947,
+        "classes_missing_in_nuextract": true,
+        "notable_nuextract_ocr_errors": []
+      },
+      {
+        "name": "REENCARNAÇÃO",
+        "current_has_action_leak": false,
+        "nuextract_has_action_leak": false,
+        "current_length": 1196,
+        "nuextract_length": 555,
+        "length_ratio": 0.464,
+        "classes_missing_in_nuextract": true,
+        "notable_nuextract_ocr_errors": []
+      },
+      {
+        "name": "REFLEXOS",
+        "current_has_action_leak": false,
+        "nuextract_has_action_leak": false,
+        "current_length": 1154,
+        "nuextract_length": 858,
+        "length_ratio": 0.744,
+        "classes_missing_in_nuextract": true,
+        "notable_nuextract_ocr_errors": []
+      }
+    ]
+  },
+  "review_candidates": [
+    {
+      "name": "RECIPIENTE ARCANO",
+      "status": "no_candidate",
+      "reasons": [
+        "no_safe_change_detected"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_classes"
+      ],
+      "metrics": {
+        "description_ratio": 1.216
+      }
+    },
+    {
+      "name": "RECUO ACELERADO",
+      "status": "accepted_candidate",
+      "reasons": [],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_classes"
+      ],
+      "metrics": {
+        "description_ratio": 0.947
+      },
+      "proposed_changes": {
+        "description": "Essa magia permite que você se mova a um ritmo incrível. Quando você conjura essa magia e, a partir de então, com uma ação bônus em cada um dos seus turnos, até a magia acabar, você pode realizar a ação de Disparada."
+      }
+    },
+    {
+      "name": "REENCARNAÇÃO",
+      "status": "rejected",
+      "reasons": [
+        "description_too_short"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_classes"
+      ],
+      "metrics": {
+        "description_ratio": 0.464
+      }
+    },
+    {
+      "name": "REFLEXOS",
+      "status": "rejected",
+      "reasons": [
+        "description_too_short"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_classes"
+      ],
+      "metrics": {
+        "description_ratio": 0.744
+      }
+    }
+  ]
+}

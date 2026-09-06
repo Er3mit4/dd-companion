@@ -199,6 +199,9 @@
     .card.cantrip.open {
       border-color: #8e44ad;
     }
+    .card.racial-spell {
+      box-shadow: inset 3px 0 0 rgba(230, 195, 131, 0.65);
+    }
 
     main {
       transition: margin-right 0.3s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -547,8 +550,12 @@
             <h2 class="font-display-lg text-4xl text-primary mb-2 uppercase tracking-wide" id="module-title-display">Grimório Arcano</h2>
             <p class="font-body-lg text-base text-on-surface-variant max-w-2xl" id="module-description-display">Um compêndio digital de saberes místicos e encantamentos transcendentais para a 5ª Edição.</p>
           </div>
-          <div class="text-right whitespace-nowrap">
-            <span class="font-label-sm text-xs text-primary/60 uppercase tracking-widest font-bold" id="stats">0 de 0 itens</span>
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <span class="font-label-sm text-xs text-primary/60 uppercase tracking-widest font-bold whitespace-nowrap" id="stats">0 de 0 itens</span>
+            <label class="flex items-center gap-2" id="sort-control">
+              <span class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider font-bold">Ordenar</span>
+              <select class="bg-surface-container border border-primary/30 text-on-surface px-3 py-2 focus:outline-none focus:border-primary transition-all font-body-md text-xs rounded-sm cursor-pointer" id="sort-select" aria-label="Ordenar registros"></select>
+            </label>
           </div>
         </div>
 
@@ -618,12 +625,25 @@
   </main>
 
   <script>
-    // Injected Data Payloads (replaced by Python build script)
     const SPELLS = __SPELLS_DATA__;
     const ITEMS = __ARSENAL_DATA__;
     const MONSTERS = __MONSTERS_DATA__;
     const RACAS_CLASSES = __RACAS_CLASSES_DATA__;
     const CHARACTER_CREATION = __CHARACTER_CREATION_DATA__;
+    const RULESET_2024 = __RULESET_2024_DATA__;
+
+    // Modular Engine Scripts (injected by build_unified.py)
+    __MODULAR_SCRIPTS__
+
+    if (typeof D1Catalog !== 'undefined' && D1Catalog.instance) {
+      D1Catalog.instance.init({
+        spells: SPELLS,
+        items: ITEMS,
+        monsters: MONSTERS,
+        racasClasses: RACAS_CLASSES,
+        ruleset2024: RULESET_2024
+      });
+    }
 
     const ORDER = ['inicio', 'grimorio', 'arsenal', 'bestiario', 'racasclasses', 'ficha'];
 
@@ -675,6 +695,9 @@
     const ESCOLAS = ['abjuração', 'adivinhação', 'conjuração', 'encantamento', 'evocação', 'ilusão', 'necromancia', 'transmutação'];
     const CLASSES_GRIMORIO = ['Bardo', 'Bruxo', 'Clérigo', 'Druida', 'Feiticeiro', 'Mago', 'Paladino', 'Patrulheiro'];
     const NIVEIS = ['Truque', '1° nível', '2° nível', '3° nível', '4° nível', '5° nível', '6° nível', '7° nível', '8° nível', '9° nível'];
+    const ORIGENS_RACIAIS = [...new Set(SPELLS.flatMap(spell =>
+      (spell.racial_spellcasting || []).map(source => source.subrace || source.race)
+    ))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     const TAMANHOS = ['Minúsculo', 'Pequeno', 'Médio', 'Grande', 'Enorme', 'Imenso'];
     const SINTONIZACOES = ['Requer sintonização', 'Não requer sintonização'];
     const CLASSES_ARSENAL = ['Bárbaro', 'Bardo', 'Bruxo', 'Clérigo', 'Druida', 'Feiticeiro', 'Guerreiro', 'Ladino', 'Mago', 'Monge', 'Paladino', 'Patrulheiro'];
@@ -708,11 +731,44 @@
 
     // Global Active Filters State
     const activeFilters = {
-      grimorio: { nivel: new Set(), escola: new Set(), classe: new Set() },
+      grimorio: { nivel: new Set(), escola: new Set(), classe: new Set(), racial: new Set() },
       arsenal: { categoria: new Set(), tipo: new Set(), fonte: new Set(), raridade: new Set(), sintonizacao: new Set(), classe: new Set() },
       bestiario: { tipo: new Set(), tamanho: new Set(), nd: new Set(), alinhamento: new Set(), fonte: new Set() },
       racasclasses: { modo: new Set(), tamanho: new Set(), visao: new Set(), dado: new Set(), save: new Set(), fonte: new Set(), subclasses: new Set() },
       ficha: {}
+    };
+
+    const SORT_OPTIONS = {
+      grimorio: [
+        ['nome', 'Nome (A–Z)'],
+        ['nivel', 'Nível'],
+        ['escola', 'Escola'],
+        ['classe', 'Classe']
+      ],
+      arsenal: [
+        ['nome', 'Nome (A–Z)'],
+        ['categoria', 'Categoria'],
+        ['tipo', 'Tipo'],
+        ['raridade', 'Raridade']
+      ],
+      bestiario: [
+        ['nome', 'Nome (A–Z)'],
+        ['nd', 'Nível de Desafio'],
+        ['tipo', 'Tipo'],
+        ['tamanho', 'Tamanho']
+      ],
+      racasclasses: [
+        ['nome', 'Nome (A–Z)'],
+        ['tipo', 'Raça / Classe'],
+        ['fonte', 'Fonte']
+      ]
+    };
+
+    const sortByModule = {
+      grimorio: 'nome',
+      arsenal: 'nome',
+      bestiario: 'nome',
+      racasclasses: 'nome'
     };
 
     let racasClassesTab = 'racas';
@@ -808,7 +864,24 @@
       }
 
       buildFilters();
+      buildSortControl();
       render();
+    }
+
+    function buildSortControl() {
+      const control = $('#sort-control');
+      const select = $('#sort-select');
+      const options = SORT_OPTIONS[current] || [];
+      if (!control || !select) return;
+      control.classList.toggle('hidden', !options.length);
+      select.innerHTML = options.map(([value, label]) =>
+        `<option value="${esc(value)}" ${sortByModule[current] === value ? 'selected' : ''}>${esc(label)}</option>`
+      ).join('');
+      select.onchange = () => {
+        sortByModule[current] = select.value;
+        openId = null;
+        render();
+      };
     }
 
     function buildFilters() {
@@ -822,6 +895,7 @@
         addFilterSection(container, 'Nível', 'nivel', NIVEIS);
         addFilterSection(container, 'Escola', 'escola', ESCOLAS);
         addFilterSection(container, 'Classe', 'classe', CLASSES_GRIMORIO);
+        addFilterSection(container, 'Origem racial', 'racial', ORIGENS_RACIAIS);
       } else if (current === 'arsenal') {
         addFilterSection(container, 'Categoria', 'categoria', CATEGORIAS);
         addFilterSection(container, 'Tipo', 'tipo', TIPOS_ARSENAL, { collapsible: true, collapsed: true, search: true });
@@ -951,6 +1025,7 @@
           item.school,
           item.level === 'Truque' ? 'Truque' : item.level + 'º nível',
           item.classes,
+          (item.racial_spellcasting || []).map(source => `${source.race} ${source.subrace || ''} ${source.feature || ''}`).join(' '),
           item.description
         ].join(' ');
       }
@@ -1005,6 +1080,10 @@
             const itemClasses = String(item.classes || '').split(',').map(c => c.trim()).filter(Boolean);
             const hasClass = itemClasses.some(c => f.classe.has(c));
             if (!hasClass) return false;
+          }
+          if (f.racial.size) {
+            const origins = (item.racial_spellcasting || []).map(source => source.subrace || source.race);
+            if (![...f.racial].some(origin => origins.includes(origin))) return false;
           }
         }
         else if (current === 'arsenal') {
@@ -1074,22 +1153,36 @@
       });
 
       // 3. Sorting
+      const byText = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR');
+      const byName = (a, b) => byText(a.name || a.nome, b.name || b.nome);
+      const sortMode = sortByModule[current] || 'nome';
       if (current === 'grimorio') {
-        return filtered.sort((a,b) => a.name.localeCompare(b.name,'pt-BR'));
+        if (sortMode === 'nivel') return filtered.sort((a, b) => (Number(a.level) || 0) - (Number(b.level) || 0) || byName(a, b));
+        if (sortMode === 'escola') return filtered.sort((a, b) => byText(a.school, b.school) || byName(a, b));
+        if (sortMode === 'classe') return filtered.sort((a, b) => byText(a.classes, b.classes) || byName(a, b));
+        return filtered.sort(byName);
       }
       if (current === 'arsenal') {
-        return filtered.sort((a,b) => a.nome.localeCompare(b.nome,'pt-BR'));
+        if (sortMode === 'categoria') return filtered.sort((a, b) => byText(a.categoria, b.categoria) || byName(a, b));
+        if (sortMode === 'tipo') return filtered.sort((a, b) => byText(a.tipo, b.tipo) || byName(a, b));
+        if (sortMode === 'raridade') return filtered.sort((a, b) => byText(a.raridade, b.raridade) || byName(a, b));
+        return filtered.sort(byName);
       }
       if (current === 'bestiario') {
-        return filtered.sort((a,b) => {
+        if (sortMode === 'nd') return filtered.sort((a,b) => {
           const ndA = parseNd(a.nd);
           const ndB = parseNd(b.nd);
           if (ndA !== ndB) return ndA - ndB;
-          return a.nome.localeCompare(b.nome,'pt-BR');
+          return byName(a, b);
         });
+        if (sortMode === 'tipo') return filtered.sort((a, b) => byText(a.tipo_criatura, b.tipo_criatura) || byName(a, b));
+        if (sortMode === 'tamanho') return filtered.sort((a, b) => TAMANHOS.indexOf(a.tamanho) - TAMANHOS.indexOf(b.tamanho) || byName(a, b));
+        return filtered.sort(byName);
       }
       if (current === 'racasclasses') {
-        return filtered.sort((a,b) => a.nome.localeCompare(b.nome,'pt-BR'));
+        if (sortMode === 'tipo') return filtered.sort((a, b) => byText(a.tipo, b.tipo) || byName(a, b));
+        if (sortMode === 'fonte') return filtered.sort((a, b) => byText(a.fonte_sigla || a.fonte, b.fonte_sigla || b.fonte) || byName(a, b));
+        return filtered.sort(byName);
       }
       return filtered;
     }
@@ -1186,7 +1279,8 @@
 
     function renderSpellCard(item, id, open) {
       const isCantrip = item.level === 'Truque';
-      const cls = isCantrip ? 'cantrip' : 'leveled';
+      const racialSources = item.racial_spellcasting || [];
+      const cls = `${isCantrip ? 'cantrip' : 'leveled'}${racialSources.length ? ' racial-spell' : ''}`;
       const badgeTxt = isCantrip ? '★' : `${item.level}º`;
       const classes = classTags(String(item.classes || '').split(',').map(v => v.trim()).filter(Boolean));
 
@@ -1205,6 +1299,7 @@
               <h3 class="font-headline-lg text-base md:text-xl text-on-surface uppercase ${open ? 'text-primary' : 'group-hover:text-primary'} transition-colors m-0">${esc(item.name)}</h3>
             </div>
             <div class="flex items-center gap-3 md:gap-4">
+              ${racialSources.length ? '<span class="px-2.5 py-1 border border-primary/40 text-primary bg-primary/10 font-label-sm uppercase tracking-widest text-[9px] rounded-full whitespace-nowrap">Magia racial</span>' : ''}
               <span class="px-2.5 py-1 border ${schoolBadgeColor} font-label-sm uppercase tracking-widest text-[9px] md:text-[10px] rounded-full whitespace-nowrap">${esc(item.school)}</span>
               <span class="material-symbols-outlined text-primary expand-arrow text-sm md:text-base transition-transform duration-300 ${open ? 'rotate-90' : 'group-hover:translate-x-1'}">arrow_forward_ios</span>
             </div>
@@ -1233,6 +1328,7 @@
             <!-- Tags (Classes) -->
             <div class="px-4 md:px-8 py-3 flex flex-wrap gap-2">
               ${classes}
+              ${racialSources.map(source => `<span class="inline-flex items-center px-2 py-0.5 border border-primary/30 text-primary bg-primary/5 font-label-sm text-[9px] rounded-full">${esc(source.subrace || source.race)} · ${esc(source.mode === 'choice' ? 'escolha' : `Nv. ${source.minLevel || 1}`)}</span>`).join('')}
             </div>
 
             <!-- Description Body -->
@@ -1817,12 +1913,14 @@
     }
 
     class LocalCharacterSheetStore extends CharacterSheetStore {
-      constructor(key = 'd1.characterSheets.v1') {
+      constructor(key = 'd1.characterSheets.v2') {
         super();
         this.key = key;
+        this.store = (typeof D1Storage !== 'undefined' && D1Storage.instance) ? D1Storage.instance : null;
       }
 
       readAll() {
+        if (this.store) return this.store.readAll();
         try {
           const parsed = JSON.parse(localStorage.getItem(this.key) || '[]');
           return Array.isArray(parsed) ? parsed : [];
@@ -1832,18 +1930,38 @@
       }
 
       writeAll(sheets) {
+        if (this.store) return this.store.writeAll(sheets);
         localStorage.setItem(this.key, JSON.stringify(sheets));
       }
 
       async list() {
+        if (typeof localStorage !== 'undefined') {
+          const v2Data = localStorage.getItem('d1.characterSheets.v2');
+          const v1Data = localStorage.getItem('d1.characterSheets.v1');
+          if ((!v2Data || v2Data === '[]') && v1Data && v1Data !== '[]') {
+            try {
+              const legacyList = JSON.parse(v1Data);
+              if (Array.isArray(legacyList) && legacyList.length > 0 && typeof D1Migration !== 'undefined') {
+                const catalogInst = typeof D1Catalog !== 'undefined' ? D1Catalog.instance : null;
+                const migrated = legacyList.map(s => D1Migration.migrateV1ToV2(s, catalogInst));
+                if (this.store) this.store.writeAll(migrated);
+              }
+            } catch (e) {
+              console.warn('Erro na migração automática V1:', e);
+            }
+          }
+        }
+        if (this.store) return this.store.list();
         return this.readAll().sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
       }
 
       async get(id) {
+        if (this.store) return this.store.get(id);
         return this.readAll().find(sheet => sheet.id === id) || null;
       }
 
       async save(sheet) {
+        if (this.store) return this.store.save(sheet);
         const now = new Date().toISOString();
         const next = { ...sheet, updatedAt: now, createdAt: sheet.createdAt || now };
         const sheets = this.readAll();
@@ -1855,6 +1973,7 @@
       }
 
       async remove(id) {
+        if (this.store) return this.store.remove(id);
         this.writeAll(this.readAll().filter(sheet => sheet.id !== id));
       }
     }
@@ -1863,11 +1982,10 @@
     const SHEET_ABILITIES = CHARACTER_CREATION.abilities || [];
     const SHEET_SKILLS = CHARACTER_CREATION.skills || [];
     const SHEET_TABS = [
-      ['features', 'Características'],
-      ['attacks', 'Ataques e Magias'],
-      ['spells', 'Grimório'],
-      ['inventory', 'Inventário'],
-      ['notes', 'Notas']
+      ['features', 'Características', 'auto_awesome'],
+      ['attacks', 'Ataques e Magias', 'swords'],
+      ['spells', 'Grimório', 'menu_book'],
+      ['notes', 'Notas', 'edit_note']
     ];
 
     const sheetState = {
@@ -1876,7 +1994,8 @@
       mode: 'list',
       wizardStep: 0,
       tab: 'features',
-      message: ''
+      message: '',
+      persistedFingerprint: ''
     };
 
     function cryptoRandomId() {
@@ -1992,9 +2111,115 @@
       return (bg && bg.atributos_favorecidos) || [];
     }
 
-    function classSpellLimit(className) {
+    function classSpellLimit(className, characterLevel = 1) {
       const table = (CHARACTER_CREATION.creationLimits || {}).spellsAtLevel1 || {};
-      return table[canonicalName(className)] || { caster: false };
+      const classKey = canonicalName(className);
+      const level = Math.max(1, Math.min(20, Number(characterLevel || 1)));
+      const base = { ...(table[classKey] || { caster: false }) };
+      const knownByLevel = {
+        bardo: [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 15, 16, 18, 19, 19, 20, 22, 22, 22],
+        bruxo: [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
+        feiticeiro: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15],
+        patrulheiro: [0, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11]
+      };
+      const cantripsByClass = {
+        bardo: level >= 10 ? 4 : level >= 4 ? 3 : 2,
+        bruxo: level >= 10 ? 4 : level >= 4 ? 3 : 2,
+        clerigo: level >= 10 ? 5 : level >= 4 ? 4 : 3,
+        druida: level >= 10 ? 4 : level >= 4 ? 3 : 2,
+        feiticeiro: level >= 10 ? 6 : level >= 4 ? 5 : 4,
+        mago: level >= 10 ? 5 : level >= 4 ? 4 : 3,
+        paladino: 0,
+        patrulheiro: 0
+      };
+      const startsAt = ['paladino', 'patrulheiro'].includes(classKey) ? 2 : 1;
+      const casterClasses = Object.keys(cantripsByClass);
+      if (!casterClasses.includes(classKey) || level < startsAt) return { caster: false, cantrips: 0, known: 0, maxSpellLevel: 0 };
+      const maxSpellLevel = classKey === 'bruxo'
+        ? Math.min(5, Math.ceil(level / 2))
+        : ['paladino', 'patrulheiro'].includes(classKey)
+          ? Math.min(5, Math.floor((level + 3) / 4))
+          : Math.min(9, Math.ceil(level / 2));
+      return {
+        ...base,
+        caster: true,
+        cantrips: cantripsByClass[classKey],
+        known: classKey === 'mago' ? 6 + (level - 1) * 2 : (knownByLevel[classKey]?.[level - 1] ?? null),
+        prepared: ['clerigo', 'druida', 'paladino'].includes(classKey),
+        spellbook: classKey === 'mago',
+        maxSpellLevel
+      };
+    }
+
+    function spellNumericLevel(spell) {
+      return isCantrip(spell) ? 0 : Number(spellLevel(spell)) || 0;
+    }
+
+    function eligibleSpellsForClass(className, characterLevel) {
+      const classKey = canonicalName(className);
+      const rules = classSpellLimit(className, characterLevel);
+      if (!rules.caster) return [];
+      return getSpellsForClass(classKey)
+        .filter(spell => isCantrip(spell) || spellNumericLevel(spell) <= rules.maxSpellLevel)
+        .sort((a, b) => spellNumericLevel(a) - spellNumericLevel(b) || spellName(a).localeCompare(spellName(b), 'pt-BR'));
+    }
+
+    function racialSpellCards(sheet) {
+      const raceKey = canonicalName(sheet.origin?.species || sheet.origin?.race);
+      const subraceKey = canonicalName(sheet.origin?.subrace);
+      if (!raceKey) return [];
+      return SPELLS.flatMap(spell => (spell.racial_spellcasting || [])
+        .filter(source => {
+          if (canonicalName(source.race) !== raceKey) return false;
+          return !source.subrace || canonicalName(source.subrace) === subraceKey;
+        })
+        .map(source => ({ spell, source })));
+    }
+
+    function renderRacialSpellPanel(sheet, characterLevel) {
+      const raceName = sheet.origin?.species || sheet.origin?.race;
+      if (!raceName) return '';
+      const subraceName = sheet.origin?.subrace;
+      const originLabel = subraceName ? `${raceName} — ${subraceName}` : raceName;
+      const cards = racialSpellCards(sheet);
+      if (!cards.length) {
+        const dragonbornNote = canonicalName(raceName) === 'draconato'
+          ? 'A ancestralidade dracônica define somente o tipo de dano do sopro e a resistência. Ela não concede nem restringe magias.'
+          : 'Esta escolha não concede nem restringe magias. As opções abaixo vêm exclusivamente da classe.';
+        return `<div class="sheet-panel-soft rounded-lg p-4 border border-primary/10 md:col-span-2 lg:col-span-4">
+          <h4 class="sheet-label m-0">Magias raciais (${esc(originLabel)})</h4>
+          <p class="text-xs text-on-surface-variant mt-2">${esc(dragonbornNote)}</p>
+        </div>`;
+      }
+      const granted = cards.filter(card => card.source.mode === 'granted');
+      const choices = cards.filter(card => card.source.mode === 'choice');
+      const selected = sheet.spellcasting.racialSpells || [];
+      const choiceCount = Number(choices[0]?.source.choiceCount || 1);
+      const ability = cards[0]?.source.ability || '';
+      return `<div class="sheet-panel-soft rounded-lg p-4 space-y-3 border border-primary/10 md:col-span-2 lg:col-span-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-primary/10 pb-2">
+          <h4 class="sheet-label m-0">Magias raciais (${esc(originLabel)})</h4>
+          <span class="text-[10px] text-[#e6c383] font-semibold">Atributo: ${esc(ability)}</span>
+        </div>
+        <p class="text-xs text-on-surface-variant">Cards reais do Grimório concedidos pela raça ou sub-raça. Não consomem o limite de magias da classe.</p>
+        ${granted.length ? `<div class="grid sm:grid-cols-2 gap-2">${granted.map(card => {
+          const unlocked = characterLevel >= Number(card.source.minLevel || 1);
+          return `<div class="p-2 bg-[#0f0e11]/40 border ${unlocked ? 'border-primary/20' : 'border-primary/5 opacity-45'} flex justify-between gap-3">
+            <span class="text-xs font-semibold">${esc(spellName(card.spell))}</span>
+            <span class="text-[9px] text-on-surface-variant/80">${unlocked ? esc(spellLevel(card.spell)) : `Nv. ${esc(card.source.minLevel)}`}</span>
+          </div>`;
+        }).join('')}</div>` : ''}
+        ${choices.length ? `<div>
+          <p class="sheet-label text-[9px] mb-2">Escolha racial (${selected.length}/${choiceCount})</p>
+          <div class="grid sm:grid-cols-2 gap-2 max-h-[150px] overflow-y-auto custom-scrollbar pr-1">${choices.map(card => {
+            const name = spellName(card.spell);
+            const chosen = selected.some(item => canonicalName(item.name || item) === canonicalName(name));
+            return `<button class="w-full text-left sheet-action p-2 normal-case tracking-normal flex justify-between items-center bg-[#0f0e11]/40 border ${chosen ? 'border-green-600/40' : 'border-primary/5 hover:border-primary/20'}" onclick="window.selectRacialSpell('${esc(name)}')">
+              <span class="text-xs font-semibold">${esc(name)}</span><span class="text-[9px] text-on-surface-variant/80">${chosen ? 'Escolhido' : esc(spellLevel(card.spell))}</span>
+            </button>`;
+          }).join('')}</div>
+        </div>` : ''}
+      </div>`;
     }
 
     function isCantrip(spell) {
@@ -2135,10 +2360,11 @@
         return '';
       }
       const subraceNames = subraces.map(s => s.nome || s);
+      const label = canonicalName(race) === 'draconato' ? 'Ancestralidade Dracônica' : 'Sub-raça';
       return `<label class="block">
-        <span class="sheet-label block mb-1">Sub-raça</span>
+        <span class="sheet-label block mb-1">${label}</span>
         <select class="sheet-select p-3" data-sheet-path="origin.subrace">
-          ${sheetSelectOptions(subraceNames, sheet.origin.subrace, 'Selecione uma Sub-raça...')}
+          ${sheetSelectOptions(subraceNames, sheet.origin.subrace, `Selecione uma ${label}...`)}
         </select>
       </label>`;
     }
@@ -2153,16 +2379,26 @@
       return (CHARACTER_CREATION.backgrounds || []).find(bg => canonicalName(bg.nome) === canonicalName(name)) || null;
     }
 
-    function getItemWeight(name) {
-      if (!name) return 0.0;
+    function parseItemWeight(value) {
+      if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+      const match = String(value ?? '').match(/[-+]?\d+(?:[.,]\d+)?/);
+      return match ? (Number(match[0].replace(',', '.')) || 0) : 0;
+    }
+
+    function findArsenalItem(name) {
+      if (!name) return null;
       const clean = canonicalName(name);
-      const found = ITEMS.find(item => canonicalName(item.nome) === clean);
-      if (found) {
-        const wtStr = String(found.peso || found.weight || '0');
-        const wtNum = parseFloat(wtStr.replace(/[^\d.]/g, '')) || 0.0;
-        return wtNum;
-      }
-      return 0.0;
+      return ITEMS.find(item => canonicalName(item.nome || item.name) === clean) || null;
+    }
+
+    function getItemWeight(name) {
+      const found = findArsenalItem(name);
+      return found ? parseItemWeight(found.peso ?? found.weight) : 0;
+    }
+
+    function resolvedItemWeight(item) {
+      const found = findArsenalItem(item?.name);
+      return found ? parseItemWeight(found.peso ?? found.weight) : parseItemWeight(item?.weight);
     }
 
     function applyBackgroundDefaults(sheet, bgName) {
@@ -2506,7 +2742,7 @@
       if (!sheetState.current.spellcasting.spells) sheetState.current.spellcasting.spells = [];
       const spells = sheetState.current.spellcasting.spells;
       if (!spells.some(s => canonicalName(s.name || s) === canonicalName(name))) {
-        spells.push({ name });
+        spells.push({ name, prepared: false });
         sheetState.message = `Magia "${name}" adicionada ao Grimório!`;
       } else {
         sheetState.message = `A magia "${name}" já está no Grimório.`;
@@ -2545,9 +2781,8 @@
       if (!sheetState.current.equipment.items) sheetState.current.equipment.items = [];
       const items = sheetState.current.equipment.items;
 
-      const found = ITEMS.find(i => canonicalName(i.nome || i.name) === canonicalName(name));
-      const wtStr = found ? String(found.peso || found.weight || '0') : '0.0';
-      const weight = parseFloat(wtStr.replace(/[^\d.]/g, '')) || 0.0;
+      const found = findArsenalItem(name);
+      const weight = found ? parseItemWeight(found.peso ?? found.weight) : 0;
 
       items.push({ name, qty: 1, weight, notes: 'Arsenal' });
       sheetState.message = `Item "${name}" adicionado ao inventário!`;
@@ -2567,6 +2802,24 @@
       sheetState.expandedEquipIndex = sheetState.expandedEquipIndex === idx ? -1 : idx;
       renderSheetApp();
     };
+    async function persistCurrentSheet() {
+      if (!sheetState.current) return false;
+      computeDerived(sheetState.current);
+      const fingerprint = sheetDataFingerprint(sheetState.current);
+      if (fingerprint === sheetState.persistedFingerprint) return false;
+      try {
+        sheetState.current = await characterStore.save(sheetState.current);
+        sheetState.persistedFingerprint = sheetDataFingerprint(sheetState.current);
+        return true;
+      } catch (_) {
+        sheetState.message = 'Não foi possível salvar automaticamente no navegador. Exporte o JSON para não perder as alterações.';
+        return false;
+      }
+    }
+
+    function sheetDataFingerprint(sheet) {
+      return JSON.stringify(sheet, (key, value) => key === 'updatedAt' || key === 'createdAt' ? undefined : value);
+    }
     window.changeItemQty = (idx, delta) => {
       const items = sheetState.current.equipment.items;
       if (!items[idx]) return;
@@ -2575,17 +2828,33 @@
       computeDerived(sheetState.current);
       renderSheetApp();
     };
-    window.toggleEquipItem = (idx) => {
+    window.setItemQty = (idx, value) => {
+      const items = sheetState.current.equipment.items;
+      if (!items[idx]) return;
+      items[idx].qty = Math.max(1, Number(value || 1));
+      computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+    window.toggleEquipItem = async (idx) => {
       const items = sheetState.current.equipment.items;
       if (!items[idx]) return;
       items[idx].equipped = !items[idx].equipped;
-      computeDerived(sheetState.current);
+      await persistCurrentSheet();
       renderSheetApp();
     };
 
     // --- Modular spell interaction handlers ---
     window.toggleSpellExpand = (idx) => {
       sheetState.expandedSpellIndex = sheetState.expandedSpellIndex === idx ? -1 : idx;
+      renderSheetApp();
+    };
+    window.togglePreparedSpell = async (idx) => {
+      const spells = sheetState.current.spellcasting.spells || [];
+      const spell = spells[idx];
+      if (!spell) return;
+      if (typeof spell === 'string') spells[idx] = { name: spell, prepared: true };
+      else spell.prepared = !spell.prepared;
+      await persistCurrentSheet();
       renderSheetApp();
     };
 
@@ -2598,7 +2867,7 @@
       if (!sheetState.current.spellcasting.spells) sheetState.current.spellcasting.spells = [];
       const spells = sheetState.current.spellcasting.spells;
       if (!spells.some(s => canonicalName(s.name || s) === canonicalName(name))) {
-        spells.push({ name });
+        spells.push({ name, prepared: false });
         sheetState.message = `Magia "${name}" adicionada!`;
       }
       computeDerived(sheetState.current);
@@ -2608,6 +2877,10 @@
       if (!sheetState.current.spellcasting.spells) return;
       sheetState.current.spellcasting.spells.splice(idx, 1);
       computeDerived(sheetState.current);
+      renderSheetApp();
+    };
+    window.selectRacialSpell = (name) => {
+      sheetState.current.spellcasting.racialSpells = [{ name }];
       renderSheetApp();
     };
 
@@ -2786,7 +3059,7 @@
         abilities,
         proficiencies: { saves: [], skills: [], armor: [], weapons: [], tools: [] },
         combat: { armorClass: '', initiative: 0, speed: 9, hpMax: 0, hpCurrent: 0, hpTemp: 0, hitDiceSpent: 0, deathSaves: { successes: 0, failures: 0 }, attacks: [] },
-        spellcasting: { ability: '', saveDc: 0, attackBonus: 0, slots: {}, spells: [] },
+        spellcasting: { ability: '', saveDc: 0, attackBonus: 0, slots: {}, spells: [], racialSpells: [] },
         equipment: { items: [], coins: { pc: 0, pp: 0, ce: 0, po: 0, pl: 0 } },
         narrative: { appearance: '', personality: '', alignment: '', backstory: '' },
         notes: '',
@@ -2908,7 +3181,8 @@
       let totalW = 0.0;
       (sheet.equipment.items || []).forEach(item => {
         const qty = Number(item.qty || item.quantity || 1);
-        const weight = item.weight !== undefined ? Number(item.weight) : getItemWeight(item.name);
+        const weight = resolvedItemWeight(item);
+        item.weight = weight;
         totalW += weight * qty;
       });
       const strVal = Number(sheet.abilities?.str?.score ?? 10) + Number(sheet.origin?.abilityIncreases?.str ?? 0);
@@ -2930,8 +3204,7 @@
         totalWeight: parseFloat(totalW.toFixed(2)),
         maxWeight: maxW
       };
-      if (!sheet.combat.hpMax) sheet.combat.hpMax = hpSuggested;
-      if (!sheet.combat.hpCurrent) sheet.combat.hpCurrent = sheet.combat.hpMax;
+      normalizeHitPoints(sheet, hpSuggested);
       sheet.combat.initiative = initiative;
       sheet.spellcasting.ability = spellAbility;
       sheet.spellcasting.saveDc = sheet.derived.spellSaveDc;
@@ -2939,10 +3212,23 @@
       return sheet;
     }
 
+    function normalizeHitPoints(sheet, hpSuggested) {
+      const rawMax = Number(sheet.combat.hpMax);
+      const hadValidMax = Number.isFinite(rawMax) && rawMax > 0;
+      const max = hadValidMax ? Math.max(1, Math.floor(rawMax)) : Math.max(1, Math.floor(Number(hpSuggested) || 1));
+      const rawCurrent = Number(sheet.combat.hpCurrent);
+      const current = Number.isFinite(rawCurrent) ? rawCurrent : 0;
+      const rawTemp = Number(sheet.combat.hpTemp);
+
+      sheet.combat.hpMax = max;
+      sheet.combat.hpCurrent = hadValidMax ? Math.min(max, Math.max(0, Math.floor(current))) : max;
+      sheet.combat.hpTemp = Number.isFinite(rawTemp) ? Math.max(0, Math.floor(rawTemp)) : 0;
+    }
+
     function inferSpellAbility(className) {
       const key = canonicalName(className);
       if (['bruxo', 'bardo', 'feiticeiro', 'paladino'].includes(key)) return 'cha';
-      if (['clerigo', 'druida', 'guardiao', 'monge'].includes(key)) return 'wis';
+      if (['clerigo', 'druida', 'patrulheiro'].includes(key)) return 'wis';
       if (['mago'].includes(key)) return 'int';
       return '';
     }
@@ -2958,7 +3244,6 @@
       const last = parts[parts.length - 1];
       ref[last] = value;
       computeDerived(sheetState.current);
-      renderSheetApp();
     }
 
     function applyClassDefaults(sheet, className) {
@@ -2992,6 +3277,7 @@
       sheet.origin.species = species;
       sheet.origin.race = species;
       sheet.origin.subrace = '';
+      sheet.spellcasting.racialSpells = [];
       const data = getRaceRecords().find(race => canonicalName(race.nome) === canonicalName(species));
       if (data?.deslocamento) sheet.combat.speed = Number(String(data.deslocamento).match(/\d+/)?.[0] || sheet.combat.speed);
       if (data?.tamanho) sheet.origin.size = data.tamanho;
@@ -3004,14 +3290,38 @@
       sheetState.sheets = await characterStore.list();
     }
 
+    function captureSheetScroll(root) {
+      const lists = {};
+      root?.querySelectorAll('[data-sheet-scroll-key]').forEach(el => {
+        lists[el.dataset.sheetScrollKey] = { top: el.scrollTop, left: el.scrollLeft };
+      });
+      return { lists, pageY: window.scrollY };
+    }
+
+    function restoreSheetScroll(root, snapshot) {
+      Object.entries(snapshot?.lists || {}).forEach(([key, position]) => {
+        const el = root?.querySelector(`[data-sheet-scroll-key="${key}"]`);
+        if (el) {
+          el.scrollTop = position.top;
+          el.scrollLeft = position.left;
+        }
+      });
+      if (Number.isFinite(snapshot?.pageY)) window.scrollTo(0, snapshot.pageY);
+    }
+
     async function renderSheetApp() {
-      await loadSheetList();
       const root = $('#sheet-app');
+      const scrollSnapshot = captureSheetScroll(root);
+      if (sheetState.current && (sheetState.mode === 'wizard' || sheetState.mode === 'edit')) {
+        await persistCurrentSheet();
+      }
+      await loadSheetList();
       if (!root) return;
       if (sheetState.mode === 'wizard' && sheetState.current) root.innerHTML = renderSheetWizard(sheetState.current);
       else if (sheetState.mode === 'edit' && sheetState.current) root.innerHTML = renderSheetEditor(sheetState.current);
       else root.innerHTML = renderSheetList();
       bindSheetActions(root);
+      restoreSheetScroll(root, scrollSnapshot);
     }
 
     function renderSheetList() {
@@ -3085,7 +3395,7 @@
             <div class="flex flex-wrap justify-between gap-3 pt-5 border-t border-primary/15">
               <button class="sheet-action px-4 py-3" data-sheet-action="wizard-prev" ${sheetState.wizardStep === 0 ? 'disabled' : ''}>Voltar</button>
               <div class="flex flex-wrap gap-3">
-                <button class="sheet-action px-4 py-3" data-sheet-action="save-current">Salvar rascunho</button>
+                <button class="sheet-action px-4 py-3" data-sheet-action="export-current">Exportar JSON</button>
                 <button class="sheet-action sheet-action-primary px-4 py-3" data-sheet-action="${sheetState.wizardStep >= steps.length - 1 ? 'finish-wizard' : 'wizard-next'}">${sheetState.wizardStep >= steps.length - 1 ? 'Finalizar ficha' : 'Próxima etapa'}</button>
               </div>
             </div>
@@ -3351,17 +3661,18 @@
         </div>`;
       }
       const spellAbilityKey = inferSpellAbility(sheet.identity.className);
-      const isSpellcaster = !!spellAbilityKey;
+      const characterLevel = Math.max(1, Math.min(20, Number(sheet.identity.level || 1)));
+      const selectionRules = classSpellLimit(sheet.identity.className, characterLevel);
+      const isSpellcaster = !!spellAbilityKey && selectionRules.caster;
       let wizardSpellsHtml = '';
       if (isSpellcaster) {
-        const classKey = canonicalName(sheet.identity.className);
         const currentSpells = sheet.spellcasting.spells || [];
         const wizardQuery = sheetState.wizardSpellQuery || '';
-        const classSpells = getSpellsForClass(classKey);
-        const searchPool = wizardQuery ? (classSpells.length ? classSpells : SPELLS).filter(s =>
+        const classSpells = eligibleSpellsForClass(sheet.identity.className, characterLevel);
+        const searchPool = wizardQuery ? classSpells.filter(s =>
           canonicalName(spellName(s)).includes(canonicalName(wizardQuery))
         ) : classSpells;
-        const limit = classSpellLimit(sheet.identity.className);
+        const limit = selectionRules;
         const counts = countSelectedSpells(sheet);
         const cantripCap = limit.cantrips ?? 0;
         const knownCap = limit.known; // null => prepared caster
@@ -3373,13 +3684,14 @@
         wizardSpellsHtml = `
           <div class="sheet-panel-soft rounded-lg p-4 space-y-3 border border-primary/10 md:col-span-2 lg:col-span-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-primary/10 pb-2">
-              <h4 class="sheet-label m-0">Seleção de Magias Iniciais (${esc(sheet.identity.className)})</h4>
+              <h4 class="sheet-label m-0">Magias da classe (${esc(sheet.identity.className)}, nível ${characterLevel})</h4>
               <span class="text-[10px] text-[#e6c383] font-semibold">${esc(limitLabel)}</span>
             </div>
-            <p class="text-xs text-on-surface-variant">Limite por classe no nível 1. Truques e magias niveladas contam separadamente.</p>
+            <p class="text-xs text-on-surface-variant">Lista limitada à classe e ao nível do personagem (até o ${limit.maxSpellLevel}º nível de magia). Raça e sub-raça podem conceder magias adicionais na seção separada acima, mas não restringem esta lista.</p>
             <input type="text" class="sheet-input p-2 text-xs bg-[#0f0e11]" placeholder="Buscar magia..." value="${esc(wizardQuery)}" oninput="window.wizardSpellSearch(this.value)">
+            <p class="text-[10px] text-on-surface-variant">${searchPool.length} opções compatíveis${wizardQuery ? ' encontradas' : ''}. Role a lista para ver todas.</p>
             <div class="grid sm:grid-cols-2 gap-2 max-h-[180px] overflow-y-auto custom-scrollbar pr-1">
-              ${searchPool.slice(0, 20).map(spell => {
+              ${searchPool.map(spell => {
                 const sname = spellName(spell);
                 const alreadyAdded = currentSpells.some(s => canonicalName(s.name || s) === canonicalName(sname));
                 const cantrip = isCantrip(spell);
@@ -3418,6 +3730,7 @@
         ${sheetField('combat.speed', 'Deslocamento (metros)', sheet.combat.speed, 'number')}
         ${sheetField('spellcasting.ability', 'Atributo de conjuração', sheet.spellcasting.ability)}
         <div class="md:col-span-2 lg:col-span-4 w-full">${renderStartingEquipmentChoices(sheet)}</div>
+        ${renderRacialSpellPanel(sheet, characterLevel)}
         ${wizardSpellsHtml}
         <div class="md:col-span-2 lg:col-span-4 w-full">${sheetField('notes', 'Notas iniciais e talentos', sheet.notes, 'textarea')}</div>
       </div>`;
@@ -3488,10 +3801,17 @@
                     <input class="w-20 text-center bg-transparent border-0 border-b border-primary/20 outline-none text-xs font-bold text-[#e6c383] p-0 pb-0.5" type="number" value="${esc(sheet.identity.xp || 0)}" data-sheet-path="identity.xp">
                   </div>
                 </div>
-                <div class="flex gap-2">
+                <div class="flex items-center gap-2">
+                  <button class="sheet-action px-3 py-1.5 text-xs text-[#e6c383] border border-[#e6c383]/40 hover:bg-[#e6c383]/10 font-semibold flex items-center gap-1" data-sheet-action="level-up" title="Assistente de Evolução de Nível (1-20)">
+                    <span class="material-symbols-outlined text-sm">arrow_upward</span> Evoluir Nível
+                  </button>
+                  ${(sheet.build?.levelHistory?.length > 0 || Number(sheet.identity?.level) > 1) ? `
+                    <button class="sheet-action px-2 py-1.5 text-xs text-on-surface-variant hover:text-on-surface border border-primary/20 hover:bg-primary/5" data-sheet-action="undo-level" title="Desfazer última evolução de nível">
+                      Desfazer Nível
+                    </button>
+                  ` : ''}
                   <button class="sheet-action px-3 py-1.5" data-sheet-action="back-list">Lista</button>
-                  <button class="sheet-action px-3 py-1.5" data-sheet-action="export-current">Exportar</button>
-                  <button class="sheet-action sheet-action-primary px-4 py-1.5" data-sheet-action="save-current">Salvar</button>
+                  <button class="sheet-action sheet-action-primary px-4 py-1.5" data-sheet-action="export-current">Exportar JSON</button>
                 </div>
               </div>
             </div>
@@ -3585,30 +3905,120 @@
       const pendingGain = Number(sheet.derived?.pendingHpGain || 0);
       const pct = Math.max(0, Math.min(100, (current / (max || 1)) * 100));
 
+      const deathSaves = sheet.session?.deathSaves || sheet.combat?.deathSaves || { successes: 0, failures: 0 };
+      const concentration = sheet.session?.concentration || null;
+      const conditions = sheet.session?.conditions || [];
+      const isUnconscious = current <= 0;
+
       return `
-        <div class="sheet-panel-soft rounded-lg p-5 border border-primary/10 bg-black/20">
-          <div class="flex justify-between items-center mb-4">
-            <h3 class="sheet-label text-xs">Pontos de Vida</h3>
+        <div class="sheet-panel-soft rounded-lg p-5 border border-primary/10 bg-black/20 space-y-4">
+          <div class="flex justify-between items-center">
+            <div class="flex items-center gap-2">
+              <h3 class="sheet-label text-xs">Pontos de Vida</h3>
+              ${isUnconscious ? `
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${deathSaves.failures >= 3 ? 'bg-red-950 border border-red-500/50 text-red-300' : deathSaves.successes >= 3 ? 'bg-blue-950 border border-blue-500/50 text-blue-300' : 'bg-amber-950 border border-amber-500/50 text-amber-300'}">
+                  ${deathSaves.failures >= 3 ? '💀 MORTO' : deathSaves.successes >= 3 ? '🛡️ ESTÁVEL' : '⚠️ INCONSCIENTE'}
+                </span>
+              ` : ''}
+            </div>
             <div class="flex items-center gap-2 bg-black/30 border border-primary/10 rounded px-2 py-1">
               <span class="text-[9px] uppercase tracking-widest text-[#998f81] font-bold">TEMP</span>
-              <input class="w-10 text-center bg-transparent border-0 outline-none text-xs font-bold text-primary" type="number" value="${temp}" data-sheet-path="combat.hpTemp">
+              <input class="w-10 text-center bg-transparent border-0 outline-none text-xs font-bold text-primary" type="number" min="0" value="${temp}" data-sheet-path="combat.hpTemp">
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-4 mb-4">
+          <div class="grid grid-cols-2 gap-4">
             <div class="bg-[#0f0e11]/60 border border-primary/10 rounded-lg p-3 text-center">
               <span class="text-[9px] uppercase tracking-widest text-[#998f81] block mb-1">ATUAL</span>
-              <input class="w-full text-center bg-transparent border-0 outline-none text-4xl font-headline-lg font-bold text-[#e6c383]" type="number" value="${current}" data-sheet-path="combat.hpCurrent">
+              <input class="w-full text-center bg-transparent border-0 outline-none text-4xl font-headline-lg font-bold text-[#e6c383]" type="number" min="0" max="${max}" value="${current}" data-sheet-path="combat.hpCurrent">
             </div>
             <div class="bg-[#0f0e11]/60 border border-primary/10 rounded-lg p-3 text-center">
               <span class="text-[9px] uppercase tracking-widest text-[#998f81] block mb-1">MÁXIMO</span>
-              <input class="w-full text-center bg-transparent border-0 outline-none text-4xl font-headline-lg font-bold text-[#998f81]" type="number" value="${max}" data-sheet-path="combat.hpMax">
+              <input class="w-full text-center bg-transparent border-0 outline-none text-4xl font-headline-lg font-bold text-[#998f81]" type="number" min="1" value="${max}" data-sheet-path="combat.hpMax">
             </div>
           </div>
 
           <div class="w-full bg-[#0f0e11] h-2 rounded-full overflow-hidden border border-primary/5">
             <div class="h-full bg-gradient-to-r from-primary to-[#e6c383]" style="width: ${pct}%; background-color: #e6c383;"></div>
           </div>
+
+          <!-- Quick Combat & Rest Actions -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-primary/10">
+            <div class="flex items-center gap-1.5">
+              <button class="sheet-action px-2.5 py-1 text-xs border border-red-500/40 text-red-300 hover:bg-red-500/20 font-bold" data-sheet-action="apply-damage" title="Aplicar dano sofrido">− Dano</button>
+              <button class="sheet-action px-2.5 py-1 text-xs border border-green-500/40 text-green-300 hover:bg-green-500/20 font-bold" data-sheet-action="apply-healing" title="Aplicar cura recebida">+ Cura</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button class="sheet-action px-2 py-1 text-[11px] border border-primary/25 hover:bg-primary/10" data-sheet-action="short-rest" title="Gastar Dados de Vida e recuperar PV">Descanso Curto</button>
+              <button class="sheet-action px-2 py-1 text-[11px] border border-primary/25 hover:bg-primary/10" data-sheet-action="long-rest" title="Restauração completa de PV, dados de vida e recursos">Descanso Longo</button>
+            </div>
+          </div>
+
+          <!-- Death Saves Panel (active when HP <= 0) -->
+          ${isUnconscious ? `
+            <div class="bg-black/40 border border-red-900/40 rounded-lg p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-red-400">Testes contra a Morte</span>
+                <button class="sheet-action px-2 py-0.5 text-xs font-semibold bg-red-950/40 border border-red-600/40 hover:bg-red-900/40 text-red-200" data-sheet-action="roll-death-save">🎲 Rolar Teste (d20)</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="flex items-center gap-2 bg-[#0f0e11] px-2.5 py-1.5 rounded border border-primary/10">
+                  <span class="text-[10px] text-green-400 font-bold">SUCESSOS:</span>
+                  <div class="flex gap-1.5 text-sm text-green-400">
+                    <span>${deathSaves.successes >= 1 ? '●' : '○'}</span>
+                    <span>${deathSaves.successes >= 2 ? '●' : '○'}</span>
+                    <span>${deathSaves.successes >= 3 ? '●' : '○'}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 bg-[#0f0e11] px-2.5 py-1.5 rounded border border-primary/10">
+                  <span class="text-[10px] text-red-400 font-bold">FALHAS:</span>
+                  <div class="flex gap-1.5 text-sm text-red-400">
+                    <span>${deathSaves.failures >= 1 ? '●' : '○'}</span>
+                    <span>${deathSaves.failures >= 2 ? '●' : '○'}</span>
+                    <span>${deathSaves.failures >= 3 ? '●' : '○'}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Concentration & Conditions -->
+          <div class="space-y-2 pt-1 border-t border-primary/10">
+            ${concentration ? `
+              <div class="flex items-center justify-between px-3 py-1.5 rounded bg-purple-950/30 border border-purple-500/30 text-xs">
+                <span class="text-purple-200">✨ Concentrando: <strong class="text-purple-300">${esc(concentration.spellName || concentration.spellId)}</strong></span>
+                <button class="text-[10px] text-red-400 hover:text-red-300 border border-red-500/30 px-2 py-0.5 rounded hover:bg-red-950/40" data-sheet-action="drop-concentration">Encerrar</button>
+              </div>
+            ` : ''}
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[9px] uppercase tracking-wider text-[#998f81] font-bold">CONDIÇÕES:</span>
+              ${conditions.map(c => `
+                <span class="inline-flex items-center gap-1 bg-amber-950/40 border border-amber-500/30 text-amber-200 text-[10px] px-2 py-0.5 rounded">
+                  ${esc(c.conditionId.replace('cond-', ''))}${c.level > 1 ? ` (${c.level})` : ''}
+                  <button data-sheet-action="remove-condition" data-condition="${c.conditionId}" class="hover:text-red-400 text-xs leading-none ml-0.5">×</button>
+                </span>
+              `).join('')}
+              <select class="text-[10px] bg-black/40 border border-primary/20 rounded px-1.5 py-0.5 text-on-surface cursor-pointer" data-sheet-action="add-condition">
+                <option value="">+ Adicionar Condição...</option>
+                <option value="cond-amedrontado">Amedrontado</option>
+                <option value="cond-agarrado">Agarrado</option>
+                <option value="cond-atordoado">Atordoado</option>
+                <option value="cond-caido">Caído</option>
+                <option value="cond-cego">Cego</option>
+                <option value="cond-enfeiticado">Enfeitiçado</option>
+                <option value="cond-envenenado">Envenenado</option>
+                <option value="cond-exaustao">Exaustão</option>
+                <option value="cond-incapacitado">Incapacitado</option>
+                <option value="cond-inconsciente">Inconsciente</option>
+                <option value="cond-invisivel">Invisível</option>
+                <option value="cond-paralisado">Paralisado</option>
+                <option value="cond-petrificado">Petrificado</option>
+                <option value="cond-preso">Preso / Impedido</option>
+              </select>
+            </div>
+          </div>
+
           ${pendingGain > 0 ? `
             <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e6c383]/30 bg-[#e6c383]/10 p-3">
               <span class="text-xs text-[#e6c383]">Subiu de nível! Aplique <strong>+${pendingGain}</strong> ao PV máximo.</span>
@@ -3626,9 +4036,10 @@
       return `
         <div class="sheet-panel-soft rounded-lg overflow-hidden border border-primary/10">
           <div class="flex overflow-x-auto border-b border-primary/15 bg-black/35">
-            ${SHEET_TABS.map(([id, label]) => `
-              <button class="sheet-tab ${sheetState.tab === id ? 'active text-primary border-primary' : 'text-on-surface-variant'} px-5 py-3 border-b-2 border-transparent text-xs uppercase font-bold tracking-widest bg-transparent transition-all" data-sheet-action="tab" data-tab="${id}">
-                ${esc(label)}
+            ${SHEET_TABS.map(([id, label, icon]) => `
+              <button class="sheet-tab ${sheetState.tab === id ? 'active text-primary border-primary' : 'text-on-surface-variant'} min-w-14 px-5 py-3 border-b-2 border-transparent bg-transparent transition-all" data-sheet-action="tab" data-tab="${id}" title="${esc(label)}" aria-label="${esc(label)}">
+                <span class="material-symbols-outlined text-xl" aria-hidden="true">${esc(icon)}</span>
+                <span class="sr-only">${esc(label)}</span>
               </button>
             `).join('')}
           </div>
@@ -3753,7 +4164,6 @@
       }
       if (sheetState.tab === 'attacks') return `<div class="space-y-4">${renderAttackEditor(sheet)}${renderSpellcastingSummary(sheet)}</div>`;
       if (sheetState.tab === 'spells') return renderGrimorioTab(sheet);
-      if (sheetState.tab === 'inventory') return renderEquipmentEditor(sheet);
       return sheetField('notes', 'Notas livres', sheet.notes, 'textarea');
     }
 
@@ -3764,26 +4174,91 @@
     }
 
     function renderAttackEditor(sheet) {
-      const rows = sheet.combat.attacks?.length ? sheet.combat.attacks : [{ name: '', bonus: '', damage: '', notes: '' }];
+      const rows = sheet.combat.attacks || [];
       sheet.combat.attacks = rows;
+      const equippedItems = equippedCombatItems(sheet);
+      const preparedSpells = preparedSpellCards(sheet);
       return `<div>
-        <div class="flex justify-between items-center mb-3"><h4 class="sheet-label">Armas e truques de dano</h4><button class="sheet-action px-3 py-2" data-sheet-action="add-attack">Adicionar</button></div>
-        <div class="space-y-2">${rows.map((attack, index) => `
+        <div class="flex justify-between items-center mb-3"><h4 class="sheet-label">Armas e itens mágicos equipados</h4><span class="text-[10px] text-on-surface-variant">Gerado pelo Equipamento</span></div>
+        ${equippedItems.length ? `<div class="space-y-2 mb-5">${equippedItems.map(({ item, card }) => `
+          <div class="rounded border border-primary/15 bg-primary/5 px-3 py-2.5">
+            <div class="flex items-center gap-3">
+              <strong class="min-w-0 flex-1 truncate font-headline-lg text-base text-primary" title="${esc(item.name)}">${esc(item.name)}</strong>
+              <span class="shrink-0 rounded border border-primary/15 bg-black/25 px-2 py-1 text-center text-sm font-bold text-primary" title="Bônus ou CD">${esc(equipmentCombatBonus(sheet, card))}</span>
+            </div>
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+              <span class="font-semibold text-on-surface">${esc(card?.dano || 'Efeito mágico')}</span>
+              <span class="text-on-surface-variant">${esc(card?.raridade || card?.categoria || card?.tipo || 'Arsenal')}</span>
+            </div>
+          </div>`).join('')}</div>` : `<p class="text-xs text-on-surface-variant mb-5 rounded border border-dashed border-primary/10 p-3 text-center">Marque uma arma ou item mágico como equipado para exibi-lo aqui.</p>`}
+        <div class="flex justify-between items-center mb-3"><h4 class="sheet-label">Magias preparadas</h4><span class="text-[10px] text-on-surface-variant">Gerado pelo Grimório</span></div>
+        ${preparedSpells.length ? `<div class="space-y-2 mb-5">${preparedSpells.map(({ spell, card }) => `
+          <div class="rounded border border-cantrip/20 bg-cantrip/5 px-3 py-2.5">
+            <div class="flex items-center gap-3">
+              <strong class="min-w-0 flex-1 truncate font-headline-lg text-base text-primary" title="${esc(spell.name || spell)}">${esc(spell.name || spell)}</strong>
+              <span class="shrink-0 rounded border border-cantrip/20 bg-black/25 px-2 py-1 text-xs font-bold text-primary" title="Ataque mágico e CD">${signed(sheet.derived.spellAttackBonus)} / CD ${sheet.derived.spellSaveDc}</span>
+            </div>
+            <div class="mt-1 text-[11px] text-on-surface-variant">${esc(spellLevel(card))}${spellSchool(card) ? ' · ' + esc(spellSchool(card)) : ''}</div>
+          </div>`).join('')}</div>` : `<p class="text-xs text-on-surface-variant mb-5 rounded border border-dashed border-primary/10 p-3 text-center">Nenhuma magia preparada exige jogada de ataque.</p>`}
+        <div class="flex justify-between items-center mb-3"><h4 class="sheet-label">Ataques manuais e truques de dano</h4><button class="sheet-action px-3 py-2" data-sheet-action="add-attack">Adicionar</button></div>
+        ${rows.length ? `<div class="space-y-2">${rows.map((attack, index) => `
           <div class="grid md:grid-cols-4 gap-2">
             ${sheetField(`combat.attacks.${index}.name`, 'Nome', attack.name)}
             ${sheetField(`combat.attacks.${index}.bonus`, 'Bônus/CD', attack.bonus)}
             ${sheetField(`combat.attacks.${index}.damage`, 'Dano e tipo', attack.damage)}
             ${sheetField(`combat.attacks.${index}.notes`, 'Observações', attack.notes)}
-          </div>`).join('')}
-        </div>
+          </div>`).join('')}</div>` : `<p class="text-xs text-on-surface-variant rounded border border-dashed border-primary/10 p-3 text-center">Nenhum ataque manual adicionado.</p>`}
       </div>`;
     }
 
+    function equippedCombatItems(sheet) {
+      return (sheet.equipment.items || []).map(item => {
+        const card = ITEMS.find(candidate => canonicalName(candidate.nome || candidate.name) === canonicalName(item.name));
+        return { item, card };
+      }).filter(({ item, card }) => {
+        if (!item.equipped || !card) return false;
+        const kind = canonicalName(`${card.categoria || ''} ${card.tipo || ''}`);
+        return !!card.dano || kind.includes('arma') || kind.includes('magico') || !!card.raridade || !!card.sintonizacao;
+      });
+    }
+
+    function preparedSpellCards(sheet) {
+      return (sheet.spellcasting.spells || []).filter(spell => typeof spell === 'object' && spell.prepared).map(spell => ({
+        spell,
+        card: SPELLS.find(candidate => canonicalName(spellName(candidate)) === canonicalName(spell.name))
+      })).filter(entry => entry.card && spellUsesAttackRoll(entry.card));
+    }
+
+    function spellUsesAttackRoll(spell) {
+      const text = String(spell?.description || spell?.descricao || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+      return /\bataques?(?:\s+\w+){0,5}\s+com\s+magia\b/.test(text)
+        || /\bataque\s+de\s+magia(?:\s+(?:corpo\s+(?:a\s+corpo|acorpo)|a\s+distancia))?\b/.test(text);
+    }
+
+    function equipmentCombatBonus(sheet, card) {
+      if (!card?.dano) return `CD ${sheet.derived.spellSaveDc}`;
+      const details = canonicalName(`${card.tipo || ''} ${(card.propriedades || []).join(' ')}`);
+      const mods = sheet.derived.modifiers || {};
+      const ability = details.includes('distancia') ? mods.dex : details.includes('acuidade') ? Math.max(mods.str || 0, mods.dex || 0) : mods.str;
+      return signed(Number(sheet.derived.proficiencyBonus || 0) + Number(ability || 0));
+    }
+
     function renderSpellcastingSummary(sheet) {
-      return `<div class="grid md:grid-cols-3 gap-3">
-        ${metricBox('Atributo mágico', sheet.spellcasting.ability || 'Livre')}
-        ${metricBox('CD magia', sheet.derived.spellSaveDc)}
-        ${metricBox('Ataque mágico', signed(sheet.derived.spellAttackBonus))}
+      const metrics = [
+        ['Atributo mágico', sheet.spellcasting.ability || 'Livre'],
+        ['CD magia', sheet.derived.spellSaveDc],
+        ['Ataque mágico', signed(sheet.derived.spellAttackBonus)]
+      ];
+      return `<div class="grid grid-cols-3 gap-2">
+        ${metrics.map(([label, value]) => `<div class="sheet-panel-soft min-w-0 rounded-lg border border-primary/10 bg-black/40 px-1.5 py-2 text-center">
+          <span class="sheet-label block min-h-5 text-[7px] leading-tight text-[#998f81] uppercase tracking-tight">${esc(label)}</span>
+          <strong class="mt-1 block truncate font-headline-lg text-base text-[#e6c383]">${esc(value)}</strong>
+        </div>`).join('')}
       </div>`;
     }
 
@@ -3802,11 +4277,11 @@
           ${renderSpellcastingSummary(sheet)}
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="sheet-panel-soft rounded-lg p-4 border border-primary/10 bg-black/20">
-              <h4 class="sheet-label mb-3 text-xs border-b border-primary/10 pb-1">Magias Preparadas / Conhecidas (${spells.length})</h4>
+              <h4 class="sheet-label mb-3 text-xs border-b border-primary/10 pb-1">Magias Preparadas / Conhecidas (${spells.filter(sp => typeof sp === 'object' && sp.prepared).length}/${spells.length})</h4>
               ${spells.length === 0 ? `
                 <p class="text-xs text-on-surface-variant p-4 text-center bg-black/10 rounded border border-dashed border-primary/10">Nenhuma magia no Grimório.</p>
               ` : `
-                <div class="space-y-2 max-h-[400px] overflow-y-auto custom-scrollbar pr-1">
+                <div class="space-y-2 max-h-[400px] overflow-y-auto custom-scrollbar pr-1" data-sheet-scroll-key="grimoire-spells">
                   ${spells.map((sp, idx) => {
                     const fullSpell = SPELLS.find(s => canonicalName(spellName(s)) === canonicalName(sp.name || sp));
                     const lvl = fullSpell ? spellLevel(fullSpell) : 'Magia';
@@ -3815,6 +4290,9 @@
                     return `
                       <div class="rounded bg-black/30 border ${isExpanded ? 'border-primary/30' : 'border-primary/5 hover:border-primary/10'} group transition-all">
                         <div class="flex justify-between items-center p-2 cursor-pointer" onclick="window.toggleSpellExpand(${idx})">
+                          <label class="mr-2 flex shrink-0 items-center" title="Preparar magia" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="accent-primary" ${typeof sp === 'object' && sp.prepared ? 'checked' : ''} onchange="window.togglePreparedSpell(${idx})" aria-label="Preparar ${esc(sp.name || sp)}">
+                          </label>
                           <div class="flex-1">
                             <strong class="text-primary text-xs font-bold">${esc(sp.name || sp)}</strong>
                             <span class="text-[9px] text-[#998f81] ml-2">${esc(lvl)}${escola ? ' · ' + esc(escola) : ''}</span>
@@ -3849,7 +4327,7 @@
                 <input type="text" class="sheet-input p-2 text-xs bg-[#0f0e11]" id="spell-search-input" placeholder="Buscar magia..." oninput="window.searchGrimorioSpells(this.value)">
               </div>
               <div class="space-y-1.5 max-h-[220px] overflow-y-auto custom-scrollbar pr-1" id="spell-search-results">
-                ${(classSpells.length ? classSpells : SPELLS).slice(0, 10).map(spell => `
+                ${(classSpells.length ? classSpells : SPELLS).map(spell => `
                   <button class="w-full text-left sheet-action p-2 normal-case tracking-normal flex justify-between items-center bg-[#0f0e11]/40 border border-primary/5 hover:border-primary/20" onclick="window.addSpellDirect('${esc(spell.nome || spell.name)}')">
                     <span class="text-xs font-semibold">${esc(spell.nome || spell.name)}</span>
                     <span class="text-[9px] text-on-surface-variant/80">${esc(spell.nivel || spell.level || 'Truque')}</span>
@@ -3940,23 +4418,28 @@
           </div>
 
           ${items.length === 0 ? `
-            <p class="text-xs text-on-surface-variant text-center p-3 bg-black/10 rounded border border-dashed border-primary/10 mb-3">Inventário vazio.</p>
+            <p class="text-xs text-on-surface-variant text-center p-3 bg-black/10 rounded border border-dashed border-primary/10 mb-3">Nenhum equipamento adicionado.</p>
           ` : `
-            <div class="space-y-1 mb-3 max-h-[320px] overflow-y-auto pr-1 custom-scrollbar">
+            <div class="space-y-1 mb-3 max-h-[320px] overflow-y-auto pr-1 custom-scrollbar" data-sheet-scroll-key="equipment-items">
               ${items.map((item, idx) => {
                 const qty = Number(item.qty || item.quantity || 1);
-                const weight = item.weight !== undefined ? Number(item.weight) : getItemWeight(item.name);
+                const weight = resolvedItemWeight(item);
                 const totalItemW = (weight * qty).toFixed(1);
                 const isExpanded = expandedIdx === idx;
                 const dbItem = ITEMS.find(i => canonicalName(i.nome || i.name) === canonicalName(item.name));
-                const isEquippable = dbItem ? ['armadura','escudo','arma'].some(k => canonicalName(dbItem.categoria || dbItem.tipo || '').includes(k)) || canonicalName(item.name || '').includes('escudo') : canonicalName(item.name || '').includes('escudo') || canonicalName(item.name || '').includes('armadura');
                 return `
                   <div class="rounded ${isExpanded ? 'bg-black/40 border border-primary/20' : 'border-b border-primary/5'} transition-all">
-                    <div class="flex items-center justify-between text-xs py-1.5 px-1 cursor-pointer group" onclick="window.toggleEquipExpand(${idx})">
-                      <span class="flex items-center gap-1 flex-1 pr-2">
-                        ${item.equipped ? '<span class="text-green-400 text-[10px]" title="Equipado">⬤</span>' : ''}
+                    <div class="flex items-center justify-between gap-2 text-xs py-1.5 px-1 cursor-pointer group" onclick="window.toggleEquipExpand(${idx})">
+                      <label class="flex items-center" title="Marcar como equipado" onclick="event.stopPropagation()">
+                        <input type="checkbox" class="accent-primary" ${item.equipped ? 'checked' : ''} onchange="window.toggleEquipItem(${idx})" aria-label="Equipar ${esc(item.name || 'item')}">
+                      </label>
+                      <span class="flex items-center gap-1 flex-1 min-w-0 pr-2">
                         <span class="text-on-surface-variant">${esc(item.name || 'Sem nome')}</span>
                       </span>
+                      <label class="flex items-center gap-1 text-[9px] text-on-surface-variant" onclick="event.stopPropagation()">
+                        Qtd.
+                        <input class="w-12 rounded border border-primary/20 bg-black/30 p-1 text-center text-xs text-primary" type="number" min="1" value="${qty}" onchange="window.setItemQty(${idx}, this.value)" aria-label="Quantidade de ${esc(item.name || 'item')}">
+                      </label>
                       <span class="text-[#998f81] text-[10px] font-mono mr-2">${totalItemW}kg</span>
                       <span class="text-[9px] text-on-surface-variant/40">${isExpanded ? '▲' : '▼'}</span>
                     </div>
@@ -3973,19 +4456,8 @@
                           </div>
                           ${dbItem.descricao ? `<p class="text-[10px] text-on-surface-variant/80 leading-relaxed border-t border-primary/5 pt-1 mt-1 max-h-[80px] overflow-y-auto custom-scrollbar">${esc(dbItem.descricao)}</p>` : ''}
                         ` : `<p class="text-[10px] text-on-surface-variant/60 italic">Item personalizado (não encontrado no Arsenal).</p>`}
-                        <div class="flex items-center justify-between gap-2 pt-1 border-t border-primary/5">
-                          <div class="flex items-center gap-1">
-                            <button class="w-6 h-6 rounded bg-black/40 border border-primary/20 text-primary text-sm font-bold hover:bg-primary/10 transition-colors" onclick="event.stopPropagation();window.changeItemQty(${idx},-1)">−</button>
-                            <span class="text-xs font-bold text-[#e6c383] w-6 text-center">${qty}</span>
-                            <button class="w-6 h-6 rounded bg-black/40 border border-primary/20 text-primary text-sm font-bold hover:bg-primary/10 transition-colors" onclick="event.stopPropagation();window.changeItemQty(${idx},1)">+</button>
-                          </div>
+                        <div class="flex items-center justify-end gap-2 pt-1 border-t border-primary/5">
                           <div class="flex items-center gap-2">
-                            ${isEquippable ? `
-                              <label class="flex items-center gap-1 text-[10px] cursor-pointer ${item.equipped ? 'text-green-400' : 'text-on-surface-variant/60'}" onclick="event.stopPropagation()">
-                                <input type="checkbox" class="accent-green-400" ${item.equipped ? 'checked' : ''} onchange="window.toggleEquipItem(${idx})">
-                                Equipar
-                              </label>
-                            ` : ''}
                             <button class="text-red-400/70 hover:text-red-400 text-[10px] px-2 py-0.5 rounded bg-red-950/20" onclick="event.stopPropagation();window.removeInventoryItem(${idx})">Remover</button>
                           </div>
                         </div>
@@ -4042,30 +4514,16 @@
       `;
     }
 
-    function renderEquipmentEditor(sheet) {
-      const items = sheet.equipment.items || [];
-      return `<div class="space-y-4">
-        <div class="flex justify-between items-center"><h4 class="sheet-label">Inventário</h4><button class="sheet-action px-3 py-2" data-sheet-action="add-item">Adicionar item</button></div>
-        ${renderEquipmentRows(sheet)}
-        <div class="sheet-panel-soft rounded-lg p-4">
-          <h4 class="sheet-label mb-3">Sugestões do Arsenal</h4>
-          <div class="grid md:grid-cols-2 gap-2 max-h-[260px] overflow-auto">${ITEMS.slice(0, 30).map(item => `<button class="sheet-action px-3 py-2 text-left normal-case tracking-normal" data-sheet-action="add-item-name" data-item="${esc(item.nome || item.name)}">${esc(item.nome || item.name)} <span class="text-on-surface-variant">${esc(item.categoria || item.tipo || '')}</span></button>`).join('')}</div>
-        </div>
-      </div>`;
-    }
-
-    function renderEquipmentRows(sheet) {
-      const rows = sheet.equipment.items?.length ? sheet.equipment.items : [{ name: '', qty: 1, notes: '' }];
-      sheet.equipment.items = rows;
-      return `<div class="space-y-2">${rows.map((item, index) => `<div class="grid md:grid-cols-[1fr_90px_1fr] gap-2">${sheetField(`equipment.items.${index}.name`, 'Item', item.name)}${sheetField(`equipment.items.${index}.qty`, 'Qtd.', item.qty || 1, 'number')}${sheetField(`equipment.items.${index}.notes`, 'Notas', item.notes || '')}</div>`).join('')}</div>`;
-    }
-
     function bindSheetActions(root) {
       root.querySelectorAll('[data-sheet-action]').forEach(el => {
-        el.onclick = event => handleSheetAction(event, el);
+        if (el.tagName === 'SELECT') {
+          el.onchange = event => handleSheetAction(event, el);
+        } else {
+          el.onclick = event => handleSheetAction(event, el);
+        }
       });
       root.querySelectorAll('[data-sheet-path]').forEach(el => {
-        el.onchange = () => {
+        el.onchange = async () => {
           const path = el.dataset.sheetPath;
           let value = el.type === 'number' ? Number(el.value) : el.value;
         if (path === 'spellcasting.spellsText') {
@@ -4074,11 +4532,19 @@
             applyClassDefaults(sheetState.current, value);
           } else if (el.dataset.sheetSpecial === 'species') {
             applySpeciesDefaults(sheetState.current, value);
+          } else if (path === 'origin.subrace') {
+            sheetState.current.spellcasting.racialSpells = [];
+            setSheetPath(path, value);
+            await persistCurrentSheet();
+            renderSheetApp();
+            return;
           } else if (path === 'origin.background') {
             setSheetPath(path, value);
             applyBackgroundDefaults(sheetState.current, value);
           } else {
             setSheetPath(path, value);
+            await persistCurrentSheet();
+            await renderSheetApp();
             return;
           }
           computeDerived(sheetState.current);
@@ -4115,14 +4581,17 @@
       const action = el.dataset.sheetAction;
       if (action === 'new-wizard' || action === 'new-edit') {
         sheetState.current = computeDerived(defaultSheet());
+        sheetState.persistedFingerprint = '';
         sheetState.mode = action === 'new-wizard' ? 'wizard' : 'edit';
         sheetState.wizardStep = 0;
         sheetState.message = '';
       } else if (action === 'back-list') {
         sheetState.mode = 'list';
         sheetState.current = null;
+        sheetState.persistedFingerprint = '';
       } else if (action === 'edit') {
         sheetState.current = normalizeImportedSheet(await characterStore.get(el.dataset.id));
+        sheetState.persistedFingerprint = sheetDataFingerprint(sheetState.current);
         sheetState.mode = 'edit';
       } else if (action === 'duplicate') {
         const original = await characterStore.get(el.dataset.id);
@@ -4137,7 +4606,8 @@
       } else if (action === 'export') {
         exportSheetJson(await characterStore.exportSheet(el.dataset.id));
       } else if (action === 'export-current') {
-        exportSheetJson(computeDerived(sheetState.current));
+        await persistCurrentSheet();
+        exportSheetJson(sheetState.current);
       } else if (action === 'import-trigger') {
         $('#sheet-import-file')?.click();
       } else if (action === 'wizard-next') {
@@ -4147,7 +4617,7 @@
       } else if (action === 'wizard-go') {
         sheetState.wizardStep = Number(el.dataset.step || 0);
       } else if (action === 'skip-edit' || action === 'finish-wizard') {
-        await characterStore.save(computeDerived(sheetState.current));
+        await persistCurrentSheet();
         sheetState.mode = 'edit';
       } else if (action === 'apply-bg-features') {
         const bg = getBackground(sheetState.current);
@@ -4168,7 +4638,8 @@
             let notes = sheetState.current.notes || '';
             const featStr = `Talento de Origem: ${bg.talento}`;
             if (!notes.includes(featStr)) {
-              notes = notes ? `${notes}\n${featStr}` : featStr;
+              notes = notes ? `${notes}
+${featStr}` : featStr;
             }
             sheetState.current.notes = notes;
           }
@@ -4182,8 +4653,8 @@
           if (isCustom) {
             const cb = ensureCustomBackground(sheetState.current);
             const bgItems = (cb.equipamento_items || []).map(it => {
-              const found = ITEMS.find(i => canonicalName(i.nome || i.name) === canonicalName(it.name));
-              const wt = found ? (parseFloat(String(found.peso || '0').replace(/[^\d.]/g, '')) || 0) : 0;
+              const found = findArsenalItem(it.name);
+              const wt = found ? parseItemWeight(found.peso ?? found.weight) : 0;
               return { name: it.name, qty: Number(it.qty || 1), weight: wt, notes: 'Antecedente (Arsenal)' };
             });
             if (bgItems.length) {
@@ -4225,19 +4696,12 @@
             sheetState.message = `Equipamento e ouro do antecedente ${bg.nome} aplicados!`;
           }
         }
-      } else if (action === 'save-current') {
-        sheetState.current = await characterStore.save(computeDerived(sheetState.current));
-        sheetState.message = 'Ficha salva localmente.';
       } else if (action === 'tab') {
         sheetState.tab = el.dataset.tab;
       } else if (action === 'add-attack') {
         sheetState.current.combat.attacks.push({ name: '', bonus: '', damage: '', notes: '' });
-      } else if (action === 'add-item') {
-        sheetState.current.equipment.items.push({ name: '', qty: 1, notes: '' });
-      } else if (action === 'add-item-name') {
-        sheetState.current.equipment.items.push({ name: el.dataset.item, qty: 1, notes: '' });
       } else if (action === 'add-spell') {
-        sheetState.current.spellcasting.spells.push({ name: el.dataset.spell });
+        sheetState.current.spellcasting.spells.push({ name: el.dataset.spell, prepared: false });
       } else if (action === 'apply-pv-gain') {
         const gain = Number(sheetState.current.derived?.pendingHpGain || 0);
         if (gain > 0) {
@@ -4252,6 +4716,175 @@
         sheetState.current.meta = sheetState.current.meta || {};
         sheetState.current.meta.lastLevel = Number(sheetState.current.identity.level || 1);
         computeDerived(sheetState.current);
+      } else if (action === 'apply-damage') {
+        const amt = prompt('Quantidade de dano sofrido:', '5');
+        if (amt !== null && !isNaN(Number(amt)) && Number(amt) > 0) {
+          const sheet = sheetState.current;
+          if (!sheet.session) sheet.session = {};
+          if (!sheet.session.hp) sheet.session.hp = {};
+          sheet.session.hp.current = Number(sheet.combat.hpCurrent || 0);
+          sheet.session.hp.temp = Number(sheet.combat.hpTemp || 0);
+
+          const res = typeof D1SheetSession !== 'undefined'
+            ? D1SheetSession.applyDamage(sheet, sheet.derived, Number(amt))
+            : { currentHp: Math.max(0, sheet.combat.hpCurrent - Number(amt)), tempHp: 0, damageDealt: Number(amt) };
+
+          sheet.combat.hpCurrent = res.currentHp;
+          sheet.combat.hpTemp = res.tempHp;
+          if (res.fellUnconscious) {
+            sheetState.message = `Sofreu ${res.damageDealt} de dano e caiu a 0 PV (Inconsciente)!`;
+          } else if (res.concentrationCheckRequired) {
+            sheetState.message = `Sofreu ${res.damageDealt} de dano! Teste de Concentração CD ${res.concentrationDC}.`;
+          } else {
+            sheetState.message = `Sofreu ${res.damageDealt} de dano. PV restante: ${res.currentHp}.`;
+          }
+          await persistCurrentSheet();
+        }
+      } else if (action === 'apply-healing') {
+        const amt = prompt('Quantidade de cura recebida:', '5');
+        if (amt !== null && !isNaN(Number(amt)) && Number(amt) > 0) {
+          const sheet = sheetState.current;
+          if (!sheet.session) sheet.session = {};
+          if (!sheet.session.hp) sheet.session.hp = {};
+          sheet.session.hp.current = Number(sheet.combat.hpCurrent || 0);
+
+          const res = typeof D1SheetSession !== 'undefined'
+            ? D1SheetSession.applyHealing(sheet, sheet.derived, Number(amt))
+            : { currentHp: Math.min(sheet.combat.hpMax, sheet.combat.hpCurrent + Number(amt)), healingApplied: Number(amt) };
+
+          sheet.combat.hpCurrent = res.currentHp;
+          if (res.wokeUp) {
+            sheetState.message = `Curou ${res.healingApplied} PV e recuperou a consciência!`;
+          } else {
+            sheetState.message = `Curou ${res.healingApplied} PV. PV atual: ${res.currentHp}.`;
+          }
+          await persistCurrentSheet();
+        }
+      } else if (action === 'short-rest') {
+        const sheet = sheetState.current;
+        const totalDice = Number(sheet.identity?.level || 1);
+        const spentDice = Number(sheet.session?.hitDice?.spent || sheet.combat?.hitDiceSpent || 0);
+        const availDice = Math.max(0, totalDice - spentDice);
+        if (availDice <= 0) {
+          alert(`Você não tem Dados de Vida disponíveis para descanso curto (${totalDice}/${totalDice} gastos).`);
+          return;
+        }
+        const diceStr = prompt(`Quantos Dados de Vida deseja gastar? (Disponíveis: ${availDice})`, '1');
+        if (diceStr !== null && !isNaN(Number(diceStr)) && Number(diceStr) > 0) {
+          const toSpend = Math.min(availDice, Number(diceStr));
+          const res = typeof D1SheetSession !== 'undefined'
+            ? D1SheetSession.shortRest(sheet, sheet.derived, toSpend)
+            : { hitDiceSpent: toSpend, hpRestored: toSpend * 5, remainingHitDice: availDice - toSpend };
+          sheet.combat.hpCurrent = sheet.session?.hp?.current ?? sheet.combat.hpCurrent;
+          sheet.combat.hitDiceSpent = sheet.session?.hitDice?.spent ?? 0;
+          sheetState.message = `Descanso curto concluído: gastou ${res.hitDiceSpent} DV e recuperou ${res.hpRestored} PV. Restantes: ${res.remainingHitDice} DV.`;
+          await persistCurrentSheet();
+        }
+      } else if (action === 'long-rest') {
+        if (confirm('Realizar Descanso Longo? (Recupera todos os PV, metade dos dados de vida gastos, zera testes de morte e recupera recursos)')) {
+          const sheet = sheetState.current;
+          const res = typeof D1SheetSession !== 'undefined'
+            ? D1SheetSession.longRest(sheet, sheet.derived)
+            : { currentHp: sheet.combat.hpMax, diceRecovered: 1 };
+          sheet.combat.hpCurrent = res.currentHp;
+          sheet.combat.hpTemp = 0;
+          sheet.combat.hitDiceSpent = sheet.session?.hitDice?.spent ?? 0;
+          sheetState.message = `Descanso longo concluído: PV restaurados ao máximo (${res.currentHp}), recuperou ${res.diceRecovered} Dados de Vida.`;
+          await persistCurrentSheet();
+        }
+      } else if (action === 'roll-death-save') {
+        const sheet = sheetState.current;
+        const phys = prompt('Rolar Teste de Morte: pressione OK para rolar d20 digital, ou digite o valor de um d20 físico:');
+        if (phys !== null) {
+          const rollVal = phys.trim() !== '' && !isNaN(Number(phys)) ? Number(phys) : null;
+          const res = typeof D1SheetSession !== 'undefined'
+            ? D1SheetSession.rollDeathSave(sheet, rollVal)
+            : { roll: 10, outcome: 'success', successes: 1, failures: 0 };
+          sheet.combat.hpCurrent = sheet.session?.hp?.current ?? sheet.combat.hpCurrent;
+          sheet.combat.deathSaves = sheet.session?.deathSaves;
+          let msg = `Teste de Morte: rolou ${res.roll} (${res.outcome}). Sucessos: ${res.successes}/3, Falhas: ${res.failures}/3.`;
+          if (res.isDead) msg += ' O personagem morreu!';
+          else if (res.isStable) msg += ' O personagem estabilizou!';
+          else if (res.outcome === 'critical_success') msg += ' 20 Natural! Recuperou 1 PV e acordou!';
+          sheetState.message = msg;
+          await persistCurrentSheet();
+        }
+      } else if (action === 'drop-concentration') {
+        const sheet = sheetState.current;
+        if (typeof D1Effects !== 'undefined') {
+          D1Effects.dropConcentration(sheet);
+        } else if (sheet.session) {
+          sheet.session.concentration = null;
+        }
+        sheetState.message = 'Concentração encerrada.';
+        await persistCurrentSheet();
+      } else if (action === 'add-condition') {
+        const sheet = sheetState.current;
+        const condId = el.value || el.dataset.condition;
+        if (condId && typeof D1Effects !== 'undefined') {
+          D1Effects.applyCondition(sheet, condId);
+          sheetState.message = `Condição ${condId.replace('cond-', '')} aplicada.`;
+          await persistCurrentSheet();
+        }
+      } else if (action === 'remove-condition') {
+        const sheet = sheetState.current;
+        const condId = el.dataset.condition;
+        if (condId && typeof D1Effects !== 'undefined') {
+          D1Effects.removeCondition(sheet, condId);
+          sheetState.message = `Condição ${condId.replace('cond-', '')} removida.`;
+          await persistCurrentSheet();
+        }
+      } else if (action === 'level-up') {
+        const sheet = sheetState.current;
+        const currentLvl = Math.max(1, Number(sheet.identity?.level || 1));
+        if (currentLvl >= 20) {
+          alert('Este personagem já atingiu o nível máximo (20).');
+          return;
+        }
+        const catalogInst = typeof D1Catalog !== 'undefined' ? D1Catalog.instance : null;
+        const prep = typeof D1LevelUp !== 'undefined'
+          ? D1LevelUp.prepareLevelUp(sheet, catalogInst)
+          : { nextLevel: currentLvl + 1, fixedHp: 6, requiresSubclass: false, availableSubclasses: [] };
+
+        let chosenSubclass = null;
+        if (prep.requiresSubclass && prep.availableSubclasses.length > 0) {
+          const optionsList = prep.availableSubclasses.map((s, idx) => `${idx + 1}. ${s.name}`).join('\n');
+          const choice = prompt(`Nível 3! Escolha sua Subclasse:\n${optionsList}\nDigite o número ou nome da subclasse:`, '1');
+          if (!choice) return;
+          const choiceIdx = parseInt(choice) - 1;
+          if (choiceIdx >= 0 && choiceIdx < prep.availableSubclasses.length) {
+            chosenSubclass = prep.availableSubclasses[choiceIdx].id;
+          } else {
+            const found = prep.availableSubclasses.find(s => canonicalName(s.name) === canonicalName(choice));
+            if (found) chosenSubclass = found.id;
+          }
+        }
+
+        if (typeof D1LevelUp !== 'undefined') {
+          D1LevelUp.applyLevelUp(sheet, { hpMode: 'fixed', subclassId: chosenSubclass }, catalogInst);
+        } else {
+          sheet.identity.level = currentLvl + 1;
+        }
+
+        computeDerived(sheet);
+        sheetState.message = `Subiu para o Nível ${sheet.identity.level}!`;
+        await persistCurrentSheet();
+      } else if (action === 'undo-level') {
+        const sheet = sheetState.current;
+        if (typeof D1LevelUp !== 'undefined' && !D1LevelUp.canUndoLastLevel(sheet)) {
+          alert('Não há evolução registrada para desfazer neste personagem.');
+          return;
+        }
+        if (confirm(`Desfazer a evolução do nível ${sheet.identity.level} para o nível ${Number(sheet.identity.level) - 1}?`)) {
+          if (typeof D1LevelUp !== 'undefined') {
+            D1LevelUp.undoLastLevel(sheet);
+          } else {
+            sheet.identity.level = Math.max(1, Number(sheet.identity.level) - 1);
+          }
+          computeDerived(sheet);
+          sheetState.message = `Nível revertido para ${sheet.identity.level}.`;
+          await persistCurrentSheet();
+        }
       }
       await renderSheetApp();
     }

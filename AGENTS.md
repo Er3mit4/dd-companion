@@ -1,21 +1,23 @@
 # AGENTS.md — Projeto D1
 
+# AGENTS.md — Projeto D1
+
 ## Sobre o Projeto
 
 **Projeto D1** (codinome: "Deu 1 no Dado") — sistema unificado de referência completa de D&D 5e em Português Brasileiro. A raiz do repo é o app principal, e as pastas dos módulos preservam dados, extração e páginas legadas de manutenção. Desenvolvido para auxiliar o Mestre da mesa na condução e consulta rápida durante as sessões.
 
 ## Pilares do Projeto
 
-1. **Integração entre módulos por cards (pilar central):** os módulos não são silos isolados. Todo ponto de seleção/associação dentro de uma parte do app deve **importar do catálogo do módulo correspondente** através de pickers de cards, nunca como campo de texto solto. O sistema de cards existe exatamente para conectar os módulos entre si. Mapeamento canônico:
-   - **Magias / grimório do personagem** → catálogo do **Grimório** (`SPELLS`).
-   - **Itens, armas, armaduras, ferramentas, equipamento inicial** → catálogo do **Arsenal** (`ITEMS`).
-   - **Raça/sub-raça, classe/subclasse, habilidades e tabelas** → dados de **Raças & Classes** (`RACAS_CLASSES`).
-   - **Antecedentes, atributos, perícias, idiomas e limites de criação** → `Ficha/character_creation_2024.json`.
-   - Sempre que uma ficha/antecedente/equipamento precisar "de um item", o usuário deve **buscar e escolher um card real** do Arsenal (com nome, peso, preço, CA, dano vindos do dado), e não digitar texto livre. O mesmo vale para magias (card do Grimório) e raça/classe (card de Raças & Classes).
-   - Consequência prática: nunca duplicar dados de um módulo como texto; sempre referenciar por nome canônico (`canonicalName`) e hidratar o card a partir do JSON do módulo de origem.
+1. **Integração entre módulos por cards e identificadores imutáveis (pilar central):** os módulos não são silos isolados. Todo ponto de seleção/associação dentro de uma parte do app deve **importar do catálogo do módulo correspondente** através de pickers de cards com identificador imutável `{ entityId }`, nunca como campo de texto solto. O sistema de cards existe exatamente para conectar os módulos entre si. Mapeamento canônico:
+   - **Magias / grimório do personagem** → catálogo do **Grimório** (`SPELLS`) por `entityId` (`spell-*`).
+   - **Itens, armas, armaduras, ferramentas, equipamento inicial** → catálogo do **Arsenal** (`ITEMS`) por `entityId` (`livro-do-jogador-*`, `guia-do-mestre-*`).
+   - **Espécie/raça, classe/subclasse, habilidades e tabelas** → dados de **Raças & Classes** e **Ficha 2024** (`ruleset_2024.json`).
+   - **Antecedentes, atributos, perícias, idiomas e regras de criação** → `Ficha/ruleset_2024.json`.
+   - Sempre que uma ficha/antecedente/equipamento precisar "de um item", o usuário deve **buscar e escolher um card real** do Arsenal (com nome, peso, preço, CA, dano vindos do dado), vinculado por `{ entityId }` com `instanceId` único no inventário. O mesmo vale para magias (card do Grimório) e raça/classe (card de Raças & Classes).
+   - Consequência prática: nunca duplicar dados de um módulo como texto livre; sempre referenciar por ID imutável (`entityId`), mantendo `canonicalName` apenas para pesquisa e migração retrocompatível.
 2. **Offline-first & single-file:** tudo funciona sem internet; o app raiz é um HTML autocontido.
-3. **Dados embutidos, não carregados:** o `build_unified.py` injeta os JSONs no template — editar dados significa regerar via build.
-4. **Validação orientada a regras:** limites de criação (atributos, bônus, magias por classe/nível) são declarados em `creationLimits` e aplicados na UI, não apenas sugeridos.
+3. **Dados embutidos, não carregados:** o `build_unified.py` valida contratos e injeta os JSONs no template — editar dados significa regerar via build.
+4. **Validação orientada a regras:** regras do Livro do Jogador 2024 (atributos, proficiências, espaços de magia por classe/nível, maestrias em armas, condições, evolução nível 1 a 20) são aplicadas por um motor funcional puro na UI, não apenas sugeridas.
 
 ## Stack
 

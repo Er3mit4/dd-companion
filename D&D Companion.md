@@ -64,6 +64,7 @@
 - Retrato offline (iniciais locais + upload base64)
 - Exportar/importar ficha (JSON)
 - **Próximos passos:** testes de morte, espaços de magia, descansos (curto/longo), condições/exaustão/concentração e assistente de level-up guiado
+- **Próxima etapa planejada (06/09/2026; não implementada):** [Estrutura de dados robusta e conclusão da ficha digital 2024](docs/plans/proxima-etapa-ficha-2024.md) — IDs estáveis, catálogos validados, migração das fichas, regras do Livro do Jogador 2024 e automação de efeitos com evolução de classe única até o nível 20.
 
 ---
 

@@ -70,6 +70,14 @@ CORE_BOOK_SOURCES = {
         "support": {},
         "legacy_pdf": None,
     },
+    "phb_2024": {
+        "label": "Livro do Jogador (2024)",
+        "edition": "2024",
+        "primary": "pdf_text",
+        "pdf": rf"{LEGACY_DND_DIR}\dampd-5e---livro-do-jogador-2024.pdf",
+        "support": {},
+        "legacy_pdf": None,
+    },
 }
 
 
@@ -77,6 +85,10 @@ ALIASES = {
     "livro_do_jogador": "phb",
     "jogador": "phb",
     "phb": "phb",
+    "livro_do_jogador_2024": "phb_2024",
+    "jogador_2024": "phb_2024",
+    "phb_2024": "phb_2024",
+    "phb2024": "phb_2024",
     "guia_do_mestre": "dmg",
     "mestre": "dmg",
     "dmg": "dmg",

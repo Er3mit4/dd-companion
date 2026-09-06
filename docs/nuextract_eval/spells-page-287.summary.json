@@ -1,0 +1,135 @@
+{
+  "case": "spells-page-287",
+  "book": "phb",
+  "page_pdf": 287,
+  "image": "docs\\nuextract_eval\\spells-page-287.png",
+  "raw": "docs\\nuextract_eval\\spells-page-287.nuextract.txt",
+  "parsed": "docs\\nuextract_eval\\spells-page-287.nuextract.json",
+  "comparison": {
+    "records": [
+      {
+        "name": "VELOCIDADE",
+        "current_has_action_leak": false,
+        "nuextract_has_action_leak": false,
+        "current_length": 558,
+        "nuextract_length": 557,
+        "length_ratio": 0.998,
+        "classes_missing_in_nuextract": true,
+        "notable_nuextract_ocr_errors": []
+      },
+      {
+        "name": "VER O INVISÍVEL",
+        "current_has_action_leak": false,
+        "nuextract_has_action_leak": false,
+        "current_length": 177,
+        "nuextract_length": 177,
+        "length_ratio": 1.0,
+        "classes_missing_in_nuextract": true,
+        "notable_nuextract_ocr_errors": []
+      },
+      {
+        "name": "VIAGEM PLANAR",
+        "current_has_action_leak": true,
+        "nuextract_has_action_leak": false,
+        "current_length": 1384,
+        "nuextract_length": 1373,
+        "length_ratio": 0.992,
+        "classes_missing_in_nuextract": true,
+        "notable_nuextract_ocr_errors": []
+      },
+      {
+        "name": "VIDÊNCIA",
+        "current_has_action_leak": false,
+        "nuextract_has_action_leak": false,
+        "current_length": 1506,
+        "nuextract_length": 1062,
+        "length_ratio": 0.705,
+        "classes_missing_in_nuextract": true,
+        "notable_nuextract_ocr_errors": []
+      },
+      {
+        "name": "VÍNCULO PROTETOR",
+        "current_has_action_leak": true,
+        "nuextract_has_action_leak": false,
+        "current_length": 608,
+        "nuextract_length": 266,
+        "length_ratio": 0.438,
+        "classes_missing_in_nuextract": true,
+        "notable_nuextract_ocr_errors": []
+      }
+    ]
+  },
+  "review_candidates": [
+    {
+      "name": "VELOCIDADE",
+      "status": "no_candidate",
+      "reasons": [
+        "no_safe_change_detected"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_classes"
+      ],
+      "metrics": {
+        "description_ratio": 0.998
+      }
+    },
+    {
+      "name": "VER O INVISÍVEL",
+      "status": "no_candidate",
+      "reasons": [
+        "no_safe_change_detected"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_classes"
+      ],
+      "metrics": {
+        "description_ratio": 1.0
+      }
+    },
+    {
+      "name": "VIAGEM PLANAR",
+      "status": "accepted_candidate",
+      "reasons": [],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_classes"
+      ],
+      "metrics": {
+        "description_ratio": 0.992
+      },
+      "proposed_changes": {
+        "description": "Você e até oito criaturas voluntárias, que estejam de mãos dadas em um círculo, são transportadas para um plano de existência diferente. Você pode especificar o destino alvo em termos gerais, como a Cidade de Bronze do Plano Elemental do Fogo ou o palácio de Dispater na segunda camada dos Nove Infernos e você aparece no ou perto do destino. Se você estiver tentando chegar a Cidade de Bronze, por exemplo, você poderia chegar na Estrada de Aço dela, em frente aos Portões de Cinzas ou contemplando a cidade do outro lado do Mar de Fogo, à critério do Mestre.\nAlternativamente, se você conhecer a sequência de selos do círculo de teletransporte em outro plano de existência, essa magia pode leva-lo para esse círculo. Se o círculo de teletransporte for muito pequeno para comportar as criaturas que você está transportando, elas aparecerão no espaço desocupado mais próximo do círculo.\nVocê pode usar essa magia para banir uma criatura involuntária para outro plano. Escolha uma criatura ao seu alcance e realize um ataque corpo-a-corpo com magia contra ela. Se atingir, a criatura deve realizar um teste de resistência de Carisma. Se a criatura falhar na resistência, ela é transportada para um local aleatório no plano de existência que você especificou. Uma criatura, uma vez transportada, deve encontrar seu próprio meio de retornar para seu plano de existência atual."
+      }
+    },
+    {
+      "name": "VIDÊNCIA",
+      "status": "rejected",
+      "reasons": [
+        "description_too_short"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_classes"
+      ],
+      "metrics": {
+        "description_ratio": 0.705
+      }
+    },
+    {
+      "name": "VÍNCULO PROTETOR",
+      "status": "rejected",
+      "reasons": [
+        "description_too_short"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_classes"
+      ],
+      "metrics": {
+        "description_ratio": 0.438
+      }
+    }
+  ]
+}

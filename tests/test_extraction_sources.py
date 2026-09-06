@@ -26,6 +26,16 @@ class ExtractionSourcesTests(unittest.TestCase):
         self.assertTrue(phb["support"]["djvu_xml"].endswith("LivrodoJogador_djvu.xml"))
         self.assertTrue(phb["support"]["page_numbers"].endswith("LivrodoJogador_page_numbers.json"))
 
+    def test_phb_2024_source_is_registered(self):
+        source = sources.book_source("phb_2024")
+        self.assertEqual(source["edition"], "2024")
+        self.assertEqual(
+            sources.pdf_path("phb_2024"),
+            r"D:\Documents\Sessão RPG\D&D\dampd-5e---livro-do-jogador-2024.pdf",
+        )
+        self.assertEqual(sources.canonical_key("livro_do_jogador_2024"), "phb_2024")
+        self.assertEqual(sources.canonical_key("phb2024"), "phb_2024")
+
 
 if __name__ == "__main__":
     unittest.main()

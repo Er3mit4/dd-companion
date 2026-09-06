@@ -1,0 +1,42 @@
+{
+  "case": "monster-page-13",
+  "book": "mm",
+  "page_pdf": 13,
+  "image": "docs\\nuextract_eval\\monster-page-13.png",
+  "raw": "docs\\nuextract_eval\\monster-page-13.nuextract.txt",
+  "parsed": "docs\\nuextract_eval\\monster-page-13.nuextract.json",
+  "comparison": {
+    "records": [
+      {
+        "name": "AARAKOCRA",
+        "ca_match": true,
+        "habilidades_match": true,
+        "current_idiomas": "Aarakocra, Auran",
+        "nuextract_idiomas": "Auran",
+        "current_actions_count": 2,
+        "nuextract_actions_count": 2,
+        "actions_have_descriptions": true,
+        "current_length": 2136,
+        "nuextract_length": 359,
+        "length_ratio": 0.168
+      }
+    ]
+  },
+  "review_candidates": [
+    {
+      "name": "AARAKOCRA",
+      "status": "rejected",
+      "reasons": [
+        "description_too_short",
+        "lost_existing_idioma"
+      ],
+      "guards": [
+        "preserve_existing_schema",
+        "preserve_existing_lore_unless_complete"
+      ],
+      "metrics": {
+        "description_ratio": 0.168
+      }
+    }
+  ]
+}

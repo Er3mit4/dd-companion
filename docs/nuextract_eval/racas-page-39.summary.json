@@ -1,0 +1,33 @@
+{
+  "case": "racas-page-39",
+  "book": "phb",
+  "page_pdf": 39,
+  "image": "docs\\nuextract_eval\\racas-page-39.png",
+  "raw": "docs\\nuextract_eval\\racas-page-39.nuextract.txt",
+  "parsed": "docs\\nuextract_eval\\racas-page-39.nuextract.json",
+  "comparison": {
+    "records": [
+      {
+        "name": "MEIO-ORC",
+        "current_traits_count": 3,
+        "nuextract_traits_count": 0,
+        "current_subraces_count": 0,
+        "nuextract_subraces_count": 1,
+        "current_lore_length": 380,
+        "nuextract_lore_length": 317
+      }
+    ]
+  },
+  "review_candidates": [
+    {
+      "name": "MEIO-ORC",
+      "status": "rejected",
+      "reasons": [
+        "racas_classes_apply_guard_not_implemented"
+      ],
+      "guards": [
+        "manual_review_required"
+      ]
+    }
+  ]
+}

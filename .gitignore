@@ -6,3 +6,4 @@ __pycache__/
 docling_out/
 docling_html_out/
 lib64
+.codex-remote-attachments/

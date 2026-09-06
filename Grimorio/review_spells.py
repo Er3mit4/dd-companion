@@ -12,6 +12,50 @@ ROOT = Path(__file__).resolve().parent
 MIRROR = ROOT / "grimoire-dd5e-gh-pages"
 TARGET_DIRS = [ROOT] + ([MIRROR] if MIRROR.exists() else [])
 
+RACIAL_SPELLS = {
+    "AUMENTAR/REDUZIR": [
+        {"race": "Anão", "subrace": "Duergar", "minLevel": 3, "mode": "granted", "ability": "Inteligência", "feature": "Magia Duergar"},
+    ],
+    "ESCURIDÃO": [
+        {"race": "Elfo", "subrace": "Drow", "minLevel": 5, "mode": "granted", "ability": "Carisma", "feature": "Magia Drow"},
+        {"race": "Tiefling", "minLevel": 5, "mode": "granted", "ability": "Carisma", "feature": "Legado Infernal"},
+    ],
+    "FOGO DAS FADAS": [
+        {"race": "Elfo", "subrace": "Drow", "minLevel": 3, "mode": "granted", "ability": "Carisma", "feature": "Magia Drow"},
+    ],
+    "GLOBOS DE LUZ": [
+        {"race": "Elfo", "subrace": "Drow", "minLevel": 1, "mode": "granted", "ability": "Carisma", "feature": "Magia Drow"},
+    ],
+    "ILUSÃO MENOR": [
+        {"race": "Gnomo", "subrace": "Gnomo Florestal", "minLevel": 1, "mode": "granted", "ability": "Inteligência", "feature": "Ilusionismo Natural"},
+    ],
+    "INVISIBILIDADE": [
+        {"race": "Anão", "subrace": "Duergar", "minLevel": 5, "mode": "granted", "ability": "Inteligência", "feature": "Magia Duergar"},
+    ],
+    "REPREENSÃO INFERNAL": [
+        {"race": "Tiefling", "minLevel": 3, "mode": "granted", "ability": "Carisma", "feature": "Legado Infernal"},
+    ],
+    "TAUMATURGIA": [
+        {"race": "Tiefling", "minLevel": 1, "mode": "granted", "ability": "Carisma", "feature": "Legado Infernal"},
+    ],
+}
+
+
+def racial_spellcasting_for(spell: dict) -> list[dict]:
+    entries = copy.deepcopy(RACIAL_SPELLS.get(spell["name"], []))
+    classes = {part.strip() for part in str(spell.get("classes", "")).split(",")}
+    if spell.get("level") == "Truque" and "Mago" in classes:
+        entries.append({
+            "race": "Elfo",
+            "subrace": "Alto Elfo",
+            "minLevel": 1,
+            "mode": "choice",
+            "choiceCount": 1,
+            "ability": "Inteligência",
+            "feature": "Truque",
+        })
+    return entries
+
 
 def load_raw_names() -> set[str]:
     raw_path = ROOT / "spells_raw.json"
@@ -46,6 +90,11 @@ def clean_spell(spell: dict) -> tuple[dict, list[str]]:
     updated = copy.deepcopy(spell)
     notes: list[str] = []
     name = updated["name"]
+    racial_spellcasting = racial_spellcasting_for(updated)
+    if racial_spellcasting:
+        updated["racial_spellcasting"] = racial_spellcasting
+    else:
+        updated.pop("racial_spellcasting", None)
 
     fixes = {
         "BRAÇOS DE HADAR": {

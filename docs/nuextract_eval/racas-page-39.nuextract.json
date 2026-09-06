@@ -1,0 +1,22 @@
+{
+  "racas": [
+    {
+      "nome": "MEIO-ORC",
+      "descricao_lore": "Quer estejam unidos sob a liderança de um poderoso bruxo ou estejam lutando por um impasse após anos de conflito, tribos orcs e humanas as vezes formam alianças, unindo forças em uma vasta horda para o pavor das terras civilizadas próximas. Quando essas alianças são seladas através do casamento, os meio-orcs nascem.",
+      "aumento_atributos": null,
+      "tamanho": "Meio-orcs tem entre 1,80 metro e 2,10 metros e, normalmente pesam entre 90 kg e 125 kg.",
+      "deslocamento": null,
+      "habilidades_raciais": [],
+      "sub_racas": [
+        {
+          "nome": "Caveiras Sangrentas",
+          "aumento_atributos": null,
+          "habilidades": []
+        }
+      ],
+      "pagina_livro": 40,
+      "pagina_pdf": 39
+    }
+  ],
+  "classes": []
+}
